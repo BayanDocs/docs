@@ -14,6 +14,7 @@
 ### DESK-103 — Accessibility bridge v1
 - **Size:** M · **Depends on:** DESK-002, DESK-005, CORE-128 · **Decisions:** ADR-0020
 - **Scope:** production accessibility interfaces over the real accessibility tree; navigation by headings, lists and tables in NVDA, JAWS, Narrator, VoiceOver and Orca; keyboard-only operation of the viewer; automated accessibility-tree assertions.
+- **Note (2026-12-04):** Qt 6.12's bridges to UI Automation and to macOS do not pass on the language and direction of each part of the text, as the one to AT-SPI does on Linux, so this work package decides between a bridge of its own and fixes in Qt; and before real documents bring large trees, it maps selection ranges through an index of the accessible text's segments by node instead of DESK-005's linear search ([bayan-desktop#24](https://github.com/BayanDocs/bayan-desktop/pull/24), follow-ups 2 and 5).
 
 ### DESK-104 — Packaging, signing and update channel v1
 - **Size:** L · **Depends on:** DESK-101, X-101 · **Decisions:** ADR-0026
