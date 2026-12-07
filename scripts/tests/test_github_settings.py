@@ -519,7 +519,7 @@ class GitHubSettingsTest(unittest.TestCase):
             main = next(r for r in repo["_rulesets"].values() if r["name"] == "Protect main")
             checks = next(rule for rule in main["rules"] if rule["type"] == "required_status_checks")["parameters"]
             contexts = [c["context"] for c in checks["required_status_checks"]]
-            for check in ("DCO", "REUSE lint", "No update bots", "pip-audit", "Workflow lint", "CodeQL (actions)", "CodeQL (python)"):
+            for check in ("DCO", "REUSE lint", "No update bots", "pip-audit", "Names and shared workflows", "Workflow lint", "CodeQL (actions)", "CodeQL (python)"):
                 self.assertIn(check, contexts, name)
 
     def test_web_commits_and_merges_are_signed_off(self) -> None:
