@@ -26,7 +26,7 @@ export NODE_EXTRA_CA_CERTS="${NODE_EXTRA_CA_CERTS:-$SYSTEM_CA}"
 # Pins. Update only in the monthly dependency session, checking each publish date (at least 24 hours old) and hash.
 # ---------------------------------------------------------------------------------------------------------------------
 SCRIPT_VERSION=2026-11-20.1
-APT_SNAPSHOT=20261223T000000Z    # Ubuntu archive as of 2026-12-23 00:00 UTC (snapshot.ubuntu.com); keep equal to the snapshot of bayan-desktop's deps/ubuntu-packages.lock
+APT_SNAPSHOT=20261223T000000Z    # Ubuntu archive as of 2026-12-23 00:00 UTC (snapshot.ubuntu.com): before the cutoff, on or after the newest Ubuntu package of this environment's image (which the image no longer logs, so the monthly session proves the date with dry runs), and within those bounds the snapshot date of the CI locks (deps/ubuntu-packages.lock in bayan-desktop and bayan-web); docs/developer/dependency-update-runbook.md, "Agent environment"
 APT_PACKAGES="libgl-dev libegl-dev libvulkan-dev libxkbcommon-dev libfontconfig-dev libdbus-1-dev shellcheck"
 RUST_STABLE=1.100.1              # released 2026-11-27; keep equal to rust-toolchain.toml in bayan-core and bayan-server
 RUST_NIGHTLY=nightly-2026-12-23  # for fuzzing with cargo-fuzz and, with the components that bayan-core's scripts/dev-setup.sh adds, for Miri; keep equal to FUZZ_TOOLCHAIN and MIRI_TOOLCHAIN in bayan-core
@@ -225,7 +225,7 @@ fetch_sha512() {
 # ---------------------------------------------------------------------------------------------------------------------
 step_apt() {
   # Development headers that Qt 6 needs to build and run headless, plus ShellCheck for scripts.
-  local package status missing=""
+  local package status missing="" try rc problem again out="$LOG_DIR/apt-output.txt"
   for package in $APT_PACKAGES; do
     # Not "dpkg-query … | grep -q": grep -q stops reading at the first match, and under pipefail the pipeline could then fail and report an installed package as missing.
     status=$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null) || status=""
@@ -235,9 +235,47 @@ step_apt() {
     esac
   done
   if [ -n "$missing" ]; then
-    timeout 200 apt-get -o DPkg::Lock::Timeout=60 -o Acquire::Retries=3 update --snapshot "$APT_SNAPSHOT"
+    again="once snapshot.ubuntu.com answers, run as root: apt-get update --snapshot $APT_SNAPSHOT && apt-get install -y --no-install-recommends --snapshot $APT_SNAPSHOT$missing"
+    # snapshot.ubuntu.com is sometimes down for a while (work package X-005), so a failed apt-get update is tried once more after a short pause. apt-get update only warns, and exits 0, when it cannot reach a source, so its output counts too. Two tries of at most 75 s, the pause and the install (at most 120 s) end within the five-minute limit (see Main).
+    for try in 1 2; do
+      rc=0
+      timeout 75 apt-get -o DPkg::Lock::Timeout=60 -o Acquire::Retries=3 update --snapshot "$APT_SNAPSHOT" >"$out" 2>&1 || rc=$?
+      cat "$out"
+      problem=$(grep -m 1 -E '^(E: |[EW]: Failed to fetch https://snapshot\.ubuntu\.com/)' "$out") || problem=""
+      case $rc in
+        0) ;;
+        124) problem="did not finish within 75 s" ;;
+        *) problem=${problem:-"apt-get update stopped with exit code $rc"} ;;
+      esac
+      [ -n "$problem" ] || break
+      if [ "$try" -eq 2 ]; then
+        case $problem in
+          "did not finish"* | *"Failed to fetch"*)
+            note FAILED apt "the Ubuntu snapshot $APT_SNAPSHOT could not be reached, also not on a second try ($problem). No other problem was found: $again" ;;
+          *) note FAILED apt "apt-get update --snapshot $APT_SNAPSHOT failed twice ($problem)" ;;
+        esac
+        return 1
+      fi
+      sleep 15
+    done
+    rc=0
     # shellcheck disable=SC2086
-    timeout 200 apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends --snapshot "$APT_SNAPSHOT" $APT_PACKAGES
+    timeout 120 apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends --snapshot "$APT_SNAPSHOT" $APT_PACKAGES >"$out" 2>&1 || rc=$?
+    cat "$out"
+    if [ "$rc" -ne 0 ]; then
+      # The snapshot can also stop answering after the update, while the install downloads the package files from it: apt then says "E: Failed to fetch https://snapshot.ubuntu.com/…/pool/…" and "E: Unable to fetch some archives…". The install is not tried again, because the five-minute limit leaves no room for it.
+      problem=$(grep -m 1 -E '^E: Failed to fetch https://snapshot\.ubuntu\.com/' "$out") || problem=""
+      if [ -n "$problem" ]; then
+        note FAILED apt "the Ubuntu snapshot $APT_SNAPSHOT could not be reached while apt downloaded the packages ($problem). No other problem was found: $again"
+        return 1
+      fi
+      # A -dev package needs exactly the version of its library that was current at the snapshot date. When the image already has a newer version (a security update), apt does not downgrade it and reports "unmet dependencies", for example "libxml2-dev : Depends: libxml2 (= 2.9.14+dfsg-1.3ubuntu3.9) but 2.9.14+dfsg-1.3ubuntu3.10 is to be installed".
+      problem=$(grep -m 1 -E '\(= [^)]+\) but [^ ]+ is to be installed' "$out") || problem=""
+      if [ -n "$problem" ]; then
+        note FAILED apt "the image has newer libraries than the Ubuntu snapshot $APT_SNAPSHOT, and apt does not downgrade them (${problem# }). APT_SNAPSHOT must move to a date on or after the image's newest package (docs/developer/dependency-update-runbook.md, \"Agent environment\"): report it, for an entry in docs issue #7. Until then, bayan-desktop's CI container installs these headers from its lock (bayan-desktop's AGENTS.md, \"Ubuntu packages\")"
+      fi
+      return 1
+    fi
     apt-get clean
   fi
   note ok apt "Qt build headers and shellcheck (Ubuntu snapshot $APT_SNAPSHOT)"
