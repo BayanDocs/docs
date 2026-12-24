@@ -35,13 +35,13 @@ Items 3–6a are applied by [scripts/github-settings.py](../scripts/github-setti
 
 ## Soon — before Wave 3 of Phase 0
 
-- [ ] **9. Set up the Word reference machine** for the Fidelity Lab (needed by LAB-002, LAB-005 and CORE-008). This is the only proprietary software the project uses, and only as a measuring instrument. Agent sessions operate it for you and do the rest of its configuration; it opens only documents that passed an automatic safety check ([ADR-0031](../adr/0031-agent-operated-reference-machine.md)). Once, on a Windows 11 computer or virtual machine with a Microsoft 365 subscription that includes desktop Word:
-  - **A lab account with nothing personal in it.** Create a Windows account used only for the lab: a standard account, not an administrator, and a local account rather than one signed in with your Microsoft account. Keep personal files, mail, browser sign-ins and GitHub out of it.
-  - **Word activated there.** Install Microsoft 365's desktop apps, and sign in to Word in the lab account to activate it. If your subscription lets you, use a Microsoft account that is used for nothing else, so that no personal mail or files can be reached from the machine.
-  - **Internet access for that account**, which the Claude app, Word's activation and the downloads of public documents need.
-  - **The Claude desktop app, signed in**, installed in the lab account.
-  - **One folder shared through Remote Control:** in the app, under Settings, Claude Code, Remote Control, share a folder of the lab account, for example `BayanLab` in its user folder (not the user folder itself). On Windows not every version of the app can do this; if the setting is missing, tell the orchestrator.
-  - **Kept on, with the app running.** Leave the machine on and the app open. After Windows restarts, for example for updates, sign in to the lab account again so that the app starts.
+- [ ] **9. Set up the Word reference machine** for the Fidelity Lab (needed by LAB-002, LAB-005 and CORE-008). This is the only proprietary software the project uses, and only as a measuring instrument. Agent sessions operate it for you and do the rest of its configuration; it opens only documents that passed an automatic safety check ([ADR-0031](../adr/0031-agent-operated-reference-machine.md)). Once, on a Windows 11 computer or virtual machine with a Microsoft 365 subscription that includes desktop Word (these six steps done 2026-12-07, as you reported that day; the item stays open for the steps that follow them):
+  - [x] **A lab account with nothing personal in it.** Create a Windows account used only for the lab: a standard account, not an administrator, and a local account rather than one signed in with your Microsoft account. Keep personal files, mail, browser sign-ins and GitHub out of it.
+  - [x] **Word activated there.** Install Microsoft 365's desktop apps, and sign in to Word in the lab account to activate it. If your subscription lets you, use a Microsoft account that is used for nothing else, so that no personal mail or files can be reached from the machine.
+  - [x] **Internet access for that account**, which the Claude app, Word's activation and the downloads of public documents need.
+  - [x] **The Claude desktop app, signed in**, installed in the lab account.
+  - [x] **One folder shared through Remote Control:** in the app, under Settings, Claude Code, Remote Control, share a folder of the lab account, for example `BayanLab` in its user folder (not the user folder itself). On Windows not every version of the app can do this; if the setting is missing, tell the orchestrator.
+  - [x] **Kept on, with the app running.** Leave the machine on and the app open. After Windows restarts, for example for updates, sign in to the lab account again so that the app starts.
 
   Afterwards, the orchestrator asks you only for the following, and tells you each time what to do:
   - **Approve its sessions' requests** to use the computer: only the requests it announced, and on your own device rather than on the lab machine.
