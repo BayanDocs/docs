@@ -36,7 +36,7 @@ NODE_SHA256=e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17
 PNPM_VERSION=12.30.1             # released 2026-12-17; keep equal to bayan-web's packageManager; inside a repository, pnpm switches itself to that repository's pinned version
 # SHA-512 of pnpm's native Linux binary package, @pnpm/exe.linux-x64 12.30.1 (the npm registry's integrity sha512-WMPwIwsKex7d1yHcJt+cbaDV3cgqG26kVf3+0D4lk0UbjdPwi2OpTh2lj7XaeC9yLvcY4ymwwDaK6P+TLrP5aQ==, in hex)
 PNPM_SHA512=58c3f0230b0a7b1eddd721dc26df9c6da0d5ddc82a1b6ea455fdfed03e2593451b8dd3f08b63a94e1da58fb5da782f722ef718e329b0c0368ae8ff932eb3f969
-QT_VERSION=6.12.0                # released 2026-09-30; LGPL modules only (ADR-0013)
+QT_VERSION=6.12.1                # released 2026-11-24; keep equal to bayan-desktop's deps/qt.json; LGPL modules only (ADR-0013)
 QT_ARCHIVES="qtbase qtdeclarative qtsvg qttranslations icu"
 
 # Release binaries: name, version, URL, SHA-256, path of the binary inside the archive, and the source to build from if the download is refused. Dates are publish dates; "published hash" means the hash matches the checksum file of the release.
