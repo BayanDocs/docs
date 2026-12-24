@@ -57,7 +57,7 @@ BINARIES=(
   "wasm-bindgen 0.2.130 https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz 9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen crate:wasm-bindgen-cli"
 )
 
-# Python tools, one virtual environment each. Generated with scripts/python-tool-hashes.py: req_reuse and req_zizmor in the monthly dependency round of December 2026 (cutoff 2026-12-23T06:00:00Z), req_typos and req_aqtinstall in the docs part of the joint dependency round of November 2026 (cutoff 2026-11-17T00:33:43Z). Only wheels that CPython 3.11-3.14 can install on Ubuntu 24.04 are listed, and every tool is installed from wheels only (REUSE publishes one since version 6.3.0).
+# Python tools, one virtual environment each. Generated with scripts/python-tool-hashes.py: req_reuse and req_zizmor in the monthly dependency round of December 2026 with the round's cutoff (2026-12-23T06:00:00Z), req_typos in the same round with the cutoff of its second docs session (2026-12-23T14:22:39Z), and req_aqtinstall in the docs part of the joint dependency round of November 2026 (cutoff 2026-11-17T00:33:43Z). Only wheels that CPython 3.11-3.14 can install on Ubuntu 24.04 are listed, and every tool is installed from wheels only (REUSE publishes one since version 6.3.0).
 req_reuse() { cat <<'EOF'
 attrs==26.1.0 \
     --hash=sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309
@@ -91,8 +91,8 @@ zizmor==1.33.1 \
 EOF
 }
 req_typos() { cat <<'EOF'
-typos==1.52.2 \
-    --hash=sha256:b49520a7b8daaec6956441c841bbf53bc1b221877db3891a363e32c5d4be48a1
+typos==1.53.0 \
+    --hash=sha256:c4bb011a3f73e7dcea6d5a8e753e5922219ac965df8a92973689c7c5644dcd74
 EOF
 }
 req_aqtinstall() { cat <<'EOF'
