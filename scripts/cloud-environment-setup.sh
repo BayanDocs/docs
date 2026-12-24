@@ -33,9 +33,9 @@ RUST_NIGHTLY=nightly-2026-12-23  # for fuzzing with cargo-fuzz and, with the com
 NODE_VERSION=24.24.0             # LTS security release, dated 2026-12-07 in nodejs.org's index and published 2026-12-09 (high-severity fixes in HTTP/2, TLS and crypto); keep equal to bayan-core, bayan-server and bayan-web
 # SHA-256 of node-v24.24.0-linux-x64.tar.xz, from nodejs.org's SHASUMS256.txt for v24.24.0, whose signature by a Node.js release key was checked
 NODE_SHA256=e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17
-PNPM_VERSION=12.22.0             # released 2026-11-17; keep equal to bayan-web's packageManager; inside a repository, pnpm switches itself to that repository's pinned version
-# SHA-512 of pnpm's native Linux binary package, @pnpm/exe.linux-x64 12.22.0 (the npm registry's integrity sha512-iBAZAYCYoow6g0aObKmprKkIBGO72mK4KFfqIrY7jIdHRkAbN67tcN0zgaPE39UAEdMcrkLhLwEml+VMxf8h8Q==, in hex)
-PNPM_SHA512=881019018098a28c3a83468e6ca9a9aca9080463bbda62b82857ea22b63b8c874746401b37aeed70dd3381a3c4dfd50011d31cae42e12f012697e54cc5ff21f1
+PNPM_VERSION=12.30.1             # released 2026-12-17; keep equal to bayan-web's packageManager; inside a repository, pnpm switches itself to that repository's pinned version
+# SHA-512 of pnpm's native Linux binary package, @pnpm/exe.linux-x64 12.30.1 (the npm registry's integrity sha512-WMPwIwsKex7d1yHcJt+cbaDV3cgqG26kVf3+0D4lk0UbjdPwi2OpTh2lj7XaeC9yLvcY4ymwwDaK6P+TLrP5aQ==, in hex)
+PNPM_SHA512=58c3f0230b0a7b1eddd721dc26df9c6da0d5ddc82a1b6ea455fdfed03e2593451b8dd3f08b63a94e1da58fb5da782f722ef718e329b0c0368ae8ff932eb3f969
 QT_VERSION=6.12.0                # released 2026-09-30; LGPL modules only (ADR-0013)
 QT_ARCHIVES="qtbase qtdeclarative qtsvg qttranslations icu"
 
