@@ -41,8 +41,8 @@ QT_ARCHIVES="qtbase qtdeclarative qtsvg qttranslations icu"
 
 # Release binaries: name, version, URL, SHA-256, path of the binary inside the archive, and the source to build from if the download is refused. Dates are publish dates; "published hash" means the hash matches the checksum file of the release.
 BINARIES=(
-  # 2026-11-16, published hash; keep equal to bayan-core's .github/workflows/verify.yml and bayan-server's scripts/dev-setup.sh
-  "cargo-deny 0.21.0 https://github.com/EmbarkStudios/cargo-deny/releases/download/0.21.0/cargo-deny-0.21.0-x86_64-unknown-linux-musl.tar.gz a2170b854ff697e79e39c4c538981c9c1bdd803addbae6719a4cb66b4585a903 cargo-deny-0.21.0-x86_64-unknown-linux-musl/cargo-deny crate:cargo-deny"
+  # 2026-12-03, published hash; keep equal to bayan-core's .github/workflows/verify.yml and bayan-server's scripts/dev-setup.sh
+  "cargo-deny 0.22.3 https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/cargo-deny-0.22.3-x86_64-unknown-linux-musl.tar.gz f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c cargo-deny-0.22.3-x86_64-unknown-linux-musl/cargo-deny crate:cargo-deny"
   # 2026-07-06 (the release publishes no checksum file)
   "mdbook 0.5.4 https://github.com/rust-lang/mdBook/releases/download/v0.5.4/mdbook-v0.5.4-x86_64-unknown-linux-musl.tar.gz 5222beabd3e37dc5be0d18ff99b79058469354db5c220153a1b92db5ba12be89 mdbook crate:mdbook"
   # 2026-05-01, published hash
@@ -51,8 +51,8 @@ BINARIES=(
   "cargo-fuzz 0.13.2 https://github.com/rust-fuzz/cargo-fuzz/releases/download/0.13.2/cargo-fuzz-0.13.2-x86_64-unknown-linux-musl.tar.gz b5b704018b63e0f151c17a057ac53b5111e1db545d1b9f72fee79f08a545931c cargo-fuzz crate:cargo-fuzz"
   # 2026-10-25, published hash
   "pinact 5.0.2 https://github.com/suzuki-shunsuke/pinact/releases/download/v5.0.2/pinact_linux_amd64.tar.gz 7f003d8f51e984c2264d2009d430e3e0e87ae404a0e2dc2a9a277b0f731bf5b7 pinact go:github.com/suzuki-shunsuke/pinact/v5/cmd/pinact"
-  # 2026-11-16, published hash; keep equal to bayan-server's scripts/dev-setup.sh
-  "grype 0.122.0 https://github.com/anchore/grype/releases/download/v0.122.0/grype_0.122.0_linux_amd64.tar.gz e697e6f7224637df87e267e4318cc027feae99a8e1b80280241d32b9ee5d4920 grype go:github.com/anchore/grype/cmd/grype"
+  # 2026-12-17, published hash; keep equal to bayan-server's scripts/dev-setup.sh
+  "grype 0.124.0 https://github.com/anchore/grype/releases/download/v0.124.0/grype_0.124.0_linux_amd64.tar.gz eac3d7bfde660dcf286c32da3e470e1dd957fe5fe31bf4b32967587b35fb28fe grype go:github.com/anchore/grype/cmd/grype"
   # 2026-10-30, published hash; keep equal to the wasm-bindgen crate in bayan-core's Cargo.lock and bayan-server's spikes/mls/Cargo.lock
   "wasm-bindgen 0.2.130 https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz 9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen crate:wasm-bindgen-cli"
 )
