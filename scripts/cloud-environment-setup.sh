@@ -30,9 +30,9 @@ APT_SNAPSHOT=20261116T000000Z    # Ubuntu archive as of 2026-11-16 00:00 UTC (sn
 APT_PACKAGES="libgl-dev libegl-dev libvulkan-dev libxkbcommon-dev libfontconfig-dev libdbus-1-dev shellcheck"
 RUST_STABLE=1.100.0              # released 2026-11-12; keep equal to rust-toolchain.toml in bayan-core and bayan-server
 RUST_NIGHTLY=nightly-2026-11-16  # for fuzzing with cargo-fuzz and, with the components that bayan-core's scripts/dev-setup.sh adds, for Miri; keep equal to FUZZ_TOOLCHAIN and MIRI_TOOLCHAIN in bayan-core
-NODE_VERSION=24.22.3             # LTS security release of 2026-11-10 (high-severity fixes in HTTP/2, TLS and the HTTP parser); keep equal to bayan-core, bayan-server and bayan-web
-# SHA-256 of node-v24.22.3-linux-x64.tar.xz, from nodejs.org's SHASUMS256.txt for v24.22.3, whose signature by a Node.js release key was checked
-NODE_SHA256=4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb
+NODE_VERSION=24.24.0             # LTS security release, dated 2026-12-07 in nodejs.org's index and published 2026-12-09 (high-severity fixes in HTTP/2, TLS and crypto); keep equal to bayan-core, bayan-server and bayan-web
+# SHA-256 of node-v24.24.0-linux-x64.tar.xz, from nodejs.org's SHASUMS256.txt for v24.24.0, whose signature by a Node.js release key was checked
+NODE_SHA256=e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17
 PNPM_VERSION=12.22.0             # released 2026-11-17; keep equal to bayan-web's packageManager; inside a repository, pnpm switches itself to that repository's pinned version
 # SHA-512 of pnpm's native Linux binary package, @pnpm/exe.linux-x64 12.22.0 (the npm registry's integrity sha512-iBAZAYCYoow6g0aObKmprKkIBGO72mK4KFfqIrY7jIdHRkAbN67tcN0zgaPE39UAEdMcrkLhLwEml+VMxf8h8Q==, in hex)
 PNPM_SHA512=881019018098a28c3a83468e6ca9a9aca9080463bbda62b82857ea22b63b8c874746401b37aeed70dd3381a3c4dfd50011d31cae42e12f012697e54cc5ff21f1
