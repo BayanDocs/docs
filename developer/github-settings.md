@@ -123,7 +123,7 @@ The first line waits for you to paste the token without showing it. (Without `GH
 
 ### 3. Apply
 
-Until bayan-core, bayan-desktop and bayan-server have the job "Names and shared workflows" on `main`, which FU-36's second wave adds to them, do not apply: the baseline requires that check in every repository, and applying it earlier makes their pull requests wait for a check that never runs.
+FU-36's second wave added the job "Names and shared workflows" to `main` in bayan-core, bayan-desktop and bayan-server, the last on 2026-12-24, and their rulesets already require it, so applying the baseline, which requires that check in every repository, no longer waits for it.
 
 ```sh
 python3 scripts/github-settings.py apply
