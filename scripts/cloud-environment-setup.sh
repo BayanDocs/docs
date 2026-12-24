@@ -26,7 +26,7 @@ export NODE_EXTRA_CA_CERTS="${NODE_EXTRA_CA_CERTS:-$SYSTEM_CA}"
 # Pins. Update only in the monthly dependency session, checking each publish date (at least 24 hours old) and hash.
 # ---------------------------------------------------------------------------------------------------------------------
 SCRIPT_VERSION=2026-11-20.1
-APT_SNAPSHOT=20261116T000000Z    # Ubuntu archive as of 2026-11-16 00:00 UTC (snapshot.ubuntu.com); keep equal to the snapshot of bayan-desktop's deps/ubuntu-packages.lock
+APT_SNAPSHOT=20261223T000000Z    # Ubuntu archive as of 2026-12-23 00:00 UTC (snapshot.ubuntu.com); keep equal to the snapshot of bayan-desktop's deps/ubuntu-packages.lock
 APT_PACKAGES="libgl-dev libegl-dev libvulkan-dev libxkbcommon-dev libfontconfig-dev libdbus-1-dev shellcheck"
 RUST_STABLE=1.100.0              # released 2026-11-12; keep equal to rust-toolchain.toml in bayan-core and bayan-server
 RUST_NIGHTLY=nightly-2026-11-16  # for fuzzing with cargo-fuzz and, with the components that bayan-core's scripts/dev-setup.sh adds, for Miri; keep equal to FUZZ_TOOLCHAIN and MIRI_TOOLCHAIN in bayan-core
