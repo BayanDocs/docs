@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 BayanDocs contributors
 # SPDX-License-Identifier: MIT-0
 #
-# BayanDocs cloud environment setup script, version 2026-11-20.1.
+# BayanDocs cloud environment setup script, version 2026-12-24.1.
 #
 # Installs the tools that BayanDocs agent sessions need in a Claude Code cloud environment (Ubuntu 24.04, x86-64, run as root before Claude Code starts). Paste this whole file into the environment's settings: the cloud environment menu in the session's title bar, then Edit, then "Setup script". The result is cached for about seven days, or until this script or the network settings change. Canonical copy: https://github.com/BayanDocs/docs/blob/main/scripts/cloud-environment-setup.sh
 #
@@ -25,24 +25,24 @@ export NODE_EXTRA_CA_CERTS="${NODE_EXTRA_CA_CERTS:-$SYSTEM_CA}"
 # ---------------------------------------------------------------------------------------------------------------------
 # Pins. Update only in the monthly dependency session, checking each publish date (at least 24 hours old) and hash.
 # ---------------------------------------------------------------------------------------------------------------------
-SCRIPT_VERSION=2026-11-20.1
-APT_SNAPSHOT=20261116T000000Z    # Ubuntu archive as of 2026-11-16 00:00 UTC (snapshot.ubuntu.com); keep equal to the snapshot of bayan-desktop's deps/ubuntu-packages.lock
+SCRIPT_VERSION=2026-12-24.1
+APT_SNAPSHOT=20261223T000000Z    # Ubuntu archive as of 2026-12-23 00:00 UTC (snapshot.ubuntu.com): before the cutoff, on or after the newest Ubuntu package of this environment's image (which the image no longer logs, so the monthly session proves the date with dry runs), and within those bounds the snapshot date of the CI locks (deps/ubuntu-packages.lock in bayan-desktop and bayan-web); docs/developer/dependency-update-runbook.md, "Agent environment"
 APT_PACKAGES="libgl-dev libegl-dev libvulkan-dev libxkbcommon-dev libfontconfig-dev libdbus-1-dev shellcheck"
-RUST_STABLE=1.100.0              # released 2026-11-12; keep equal to rust-toolchain.toml in bayan-core and bayan-server
-RUST_NIGHTLY=nightly-2026-11-16  # for fuzzing with cargo-fuzz and, with the components that bayan-core's scripts/dev-setup.sh adds, for Miri; keep equal to FUZZ_TOOLCHAIN and MIRI_TOOLCHAIN in bayan-core
-NODE_VERSION=24.22.3             # LTS security release of 2026-11-10 (high-severity fixes in HTTP/2, TLS and the HTTP parser); keep equal to bayan-core, bayan-server and bayan-web
-# SHA-256 of node-v24.22.3-linux-x64.tar.xz, from nodejs.org's SHASUMS256.txt for v24.22.3, whose signature by a Node.js release key was checked
-NODE_SHA256=4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb
-PNPM_VERSION=12.22.0             # released 2026-11-17; keep equal to bayan-web's packageManager; inside a repository, pnpm switches itself to that repository's pinned version
-# SHA-512 of pnpm's native Linux binary package, @pnpm/exe.linux-x64 12.22.0 (the npm registry's integrity sha512-iBAZAYCYoow6g0aObKmprKkIBGO72mK4KFfqIrY7jIdHRkAbN67tcN0zgaPE39UAEdMcrkLhLwEml+VMxf8h8Q==, in hex)
-PNPM_SHA512=881019018098a28c3a83468e6ca9a9aca9080463bbda62b82857ea22b63b8c874746401b37aeed70dd3381a3c4dfd50011d31cae42e12f012697e54cc5ff21f1
-QT_VERSION=6.12.0                # released 2026-09-30; LGPL modules only (ADR-0013)
+RUST_STABLE=1.100.1              # released 2026-11-27; keep equal to rust-toolchain.toml in bayan-core and bayan-server
+RUST_NIGHTLY=nightly-2026-12-23  # for fuzzing with cargo-fuzz and for Miri; keep equal to FUZZ_TOOLCHAIN and MIRI_TOOLCHAIN in bayan-core
+NODE_VERSION=24.24.0             # LTS security release, dated 2026-12-07 in nodejs.org's index and published 2026-12-09 (high-severity fixes in HTTP/2, TLS and crypto); keep equal to bayan-core, bayan-server and bayan-web
+# SHA-256 of node-v24.24.0-linux-x64.tar.xz, from nodejs.org's SHASUMS256.txt for v24.24.0, whose signature by a Node.js release key was checked
+NODE_SHA256=e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17
+PNPM_VERSION=12.30.1             # released 2026-12-17; keep equal to bayan-web's packageManager; inside a repository, pnpm switches itself to that repository's pinned version
+# SHA-512 of pnpm's native Linux binary package, @pnpm/exe.linux-x64 12.30.1 (the npm registry's integrity sha512-WMPwIwsKex7d1yHcJt+cbaDV3cgqG26kVf3+0D4lk0UbjdPwi2OpTh2lj7XaeC9yLvcY4ymwwDaK6P+TLrP5aQ==, in hex)
+PNPM_SHA512=58c3f0230b0a7b1eddd721dc26df9c6da0d5ddc82a1b6ea455fdfed03e2593451b8dd3f08b63a94e1da58fb5da782f722ef718e329b0c0368ae8ff932eb3f969
+QT_VERSION=6.12.1                # released 2026-11-24; keep equal to bayan-desktop's deps/qt.json; LGPL modules only (ADR-0013)
 QT_ARCHIVES="qtbase qtdeclarative qtsvg qttranslations icu"
 
 # Release binaries: name, version, URL, SHA-256, path of the binary inside the archive, and the source to build from if the download is refused. Dates are publish dates; "published hash" means the hash matches the checksum file of the release.
 BINARIES=(
-  # 2026-11-16, published hash; keep equal to bayan-core's .github/workflows/verify.yml and bayan-server's scripts/dev-setup.sh
-  "cargo-deny 0.21.0 https://github.com/EmbarkStudios/cargo-deny/releases/download/0.21.0/cargo-deny-0.21.0-x86_64-unknown-linux-musl.tar.gz a2170b854ff697e79e39c4c538981c9c1bdd803addbae6719a4cb66b4585a903 cargo-deny-0.21.0-x86_64-unknown-linux-musl/cargo-deny crate:cargo-deny"
+  # 2026-12-03, published hash; keep equal to bayan-core's .github/workflows/verify.yml and bayan-server's scripts/dev-setup.sh
+  "cargo-deny 0.22.3 https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/cargo-deny-0.22.3-x86_64-unknown-linux-musl.tar.gz f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c cargo-deny-0.22.3-x86_64-unknown-linux-musl/cargo-deny crate:cargo-deny"
   # 2026-07-06 (the release publishes no checksum file)
   "mdbook 0.5.4 https://github.com/rust-lang/mdBook/releases/download/v0.5.4/mdbook-v0.5.4-x86_64-unknown-linux-musl.tar.gz 5222beabd3e37dc5be0d18ff99b79058469354db5c220153a1b92db5ba12be89 mdbook crate:mdbook"
   # 2026-05-01, published hash
@@ -51,13 +51,13 @@ BINARIES=(
   "cargo-fuzz 0.13.2 https://github.com/rust-fuzz/cargo-fuzz/releases/download/0.13.2/cargo-fuzz-0.13.2-x86_64-unknown-linux-musl.tar.gz b5b704018b63e0f151c17a057ac53b5111e1db545d1b9f72fee79f08a545931c cargo-fuzz crate:cargo-fuzz"
   # 2026-10-25, published hash
   "pinact 5.0.2 https://github.com/suzuki-shunsuke/pinact/releases/download/v5.0.2/pinact_linux_amd64.tar.gz 7f003d8f51e984c2264d2009d430e3e0e87ae404a0e2dc2a9a277b0f731bf5b7 pinact go:github.com/suzuki-shunsuke/pinact/v5/cmd/pinact"
-  # 2026-11-16, published hash; keep equal to bayan-server's scripts/dev-setup.sh
-  "grype 0.122.0 https://github.com/anchore/grype/releases/download/v0.122.0/grype_0.122.0_linux_amd64.tar.gz e697e6f7224637df87e267e4318cc027feae99a8e1b80280241d32b9ee5d4920 grype go:github.com/anchore/grype/cmd/grype"
+  # 2026-12-17, published hash; keep equal to bayan-server's scripts/dev-setup.sh
+  "grype 0.124.0 https://github.com/anchore/grype/releases/download/v0.124.0/grype_0.124.0_linux_amd64.tar.gz eac3d7bfde660dcf286c32da3e470e1dd957fe5fe31bf4b32967587b35fb28fe grype go:github.com/anchore/grype/cmd/grype"
   # 2026-10-30, published hash; keep equal to the wasm-bindgen crate in bayan-core's Cargo.lock and bayan-server's spikes/mls/Cargo.lock
   "wasm-bindgen 0.2.130 https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz 9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen crate:wasm-bindgen-cli"
 )
 
-# Python tools, one virtual environment each. Generated with scripts/python-tool-hashes.py, in the joint dependency round of November 2026 (cutoff 2026-11-14T06:33:00Z for req_reuse and req_zizmor, in its shared part; 2026-11-17T00:33:43Z for req_typos and req_aqtinstall, in its docs part): only wheels that CPython 3.11-3.14 can install on Ubuntu 24.04 are listed, and every tool is installed from wheels only (REUSE publishes one since version 6.3.0).
+# Python tools, one virtual environment each. Generated with scripts/python-tool-hashes.py in the monthly dependency round of December 2026: req_reuse and req_zizmor with the round's cutoff (2026-12-23T06:00:00Z), because the five repositories' REUSE and workflow-lint workflows pin the same versions, and req_typos and req_aqtinstall, which only this repository pins, with the cutoff of the round's second docs session (2026-12-23T14:22:39Z). Only wheels that CPython 3.11-3.14 can install on Ubuntu 24.04 are listed, and every tool is installed from wheels only (REUSE publishes one since version 6.3.0).
 req_reuse() { cat <<'EOF'
 attrs==26.1.0 \
     --hash=sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309
@@ -81,27 +81,27 @@ python-magic==0.4.27 \
     --hash=sha256:c212960ad306f700aa0d01e5d7a325d20548ff97eb9920dcd29513174f0294d3
 reuse==6.3.0 \
     --hash=sha256:be6b598aa6d5cdf44af0da265572a72f0adcd30033857af874fd8607188259c1
-tomlkit==0.15.2 \
-    --hash=sha256:05562412163a3037b94497385fb7f9204c637bc605af7a48199e41cf2272f437
+tomlkit==0.15.3 \
+    --hash=sha256:a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1
 EOF
 }
 req_zizmor() { cat <<'EOF'
-zizmor==1.32.0 \
-    --hash=sha256:84a6acb975accc13408786a2bd274b572537ca19c933ebbc13e78f3988562071
+zizmor==1.33.1 \
+    --hash=sha256:49eb92a95347e7da58c3123e4d5b297dbb6fe8ecc328e9db68df14c08e25e151
 EOF
 }
 req_typos() { cat <<'EOF'
-typos==1.52.2 \
-    --hash=sha256:b49520a7b8daaec6956441c841bbf53bc1b221877db3891a363e32c5d4be48a1
+typos==1.53.0 \
+    --hash=sha256:c4bb011a3f73e7dcea6d5a8e753e5922219ac965df8a92973689c7c5644dcd74
 EOF
 }
 req_aqtinstall() { cat <<'EOF'
 aqtinstall==3.3.0 \
     --hash=sha256:e88dbd87226f276fdd5d05347a44578d390d93a7f176e9476fbda0a7c9635f69
-backports-zstd==1.8.0 ; python_full_version < '3.14' \
-    --hash=sha256:44a9004f9e809ea56910d326d21946650369db59eb86edc0c76840f21530704c \
-    --hash=sha256:9c7fe40a58dbe1fd358e0ceb5b6b3f50a9b328f8fff42dcb3bdaeb9a022c2506 \
-    --hash=sha256:f9e9aa28a44db1897fb637f037175566f3b75890d4bae6cae7ba34f1df1e0804
+backports-zstd==1.9.0 ; python_full_version < '3.14' \
+    --hash=sha256:30d3589e6aeee6253a06333efc5452b8eef96e8f2deca6c6fea532bcf01eed32 \
+    --hash=sha256:5a557737da63ece172a0d7265fda2818d2dfdb4f4764cf4ec996c6657f42da20 \
+    --hash=sha256:fe96329225c7957a3f7c552c8fe75c9478dd1cf48cb45572db43087b31a94c0b
 beautifulsoup4==4.15.0 \
     --hash=sha256:d6f88de62e1d4e38ecb1077eb9724cd0eff29d2a08ca16a401e9b9e93f117cf9
 brotli==1.2.1 ; platform_python_implementation == 'CPython' \
@@ -111,22 +111,22 @@ brotli==1.2.1 ; platform_python_implementation == 'CPython' \
     --hash=sha256:a998857af4fcd19920bdf5f30f0f1a23f38472a703d33e49168cd4fd32438377
 bs4==0.0.2 \
     --hash=sha256:abf8742c0805ef7f662dce4b51cca104cffe52b835238afc169142ab9b3fbccc
-certifi==2026.10.23 \
-    --hash=sha256:e9b54de76e530bb6cf0ccd036787103acb58fd42ba930ea8bf948ddbaa2f61d1
-charset-normalizer==3.5.2 \
-    --hash=sha256:1c50fe28bbc2ced33386f298650d91218076c05420e6cbd790b913adc41659e7 \
-    --hash=sha256:211d5a3eb6af8f513b8d4ca19a8c1b7accab1b5f0d3175f9826b03c1a920dc1f \
-    --hash=sha256:34276fd796040bf0993ab33a369aa572e6979c7aab225a88893667ad8eac8f7a \
-    --hash=sha256:3d31298449090ab8d47b7b1b2a555ff73cac7ed438a08b7ac160980c7ebed649 \
-    --hash=sha256:6bd128f206a7752ae1f2ab6c61bf8a24ba28913a10df8b14c2637b973ff97a80 \
-    --hash=sha256:7218e8f32b0956cfcd048fd42d9d5779809745ca1d86113ca56f66e7ae1549c4 \
-    --hash=sha256:b6b751274acb69d77b3323d6b7dbaa3c7fdfc1eb829b7eb61d262f32e1af9685
+certifi==2026.11.20 \
+    --hash=sha256:7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f
+charset-normalizer==3.5.3 \
+    --hash=sha256:26c6ad87bb79628954b52f8f7b9e18ab5cd9667546712ded9689fb7677e630d6 \
+    --hash=sha256:2a6f937e0b70133d1f826d0a253331b6fe1a4c874808cc12e16f2fb8177042f4 \
+    --hash=sha256:656b9744bac4493561d28b56d7d646afd7a8471254ef7004d849aa8368020037 \
+    --hash=sha256:7a7e5bb8974842ad747d4a2b9fb928f84c3cdbe2c2fd7e405197fc1a1badaeaa \
+    --hash=sha256:96e268b0cbda016ac519513294fcd17032264085b600abaac58b93049477e132 \
+    --hash=sha256:e5e4785d8a0adeadfbdf75f4efc357911842674651cbafd7e97f69b11ec3cbc6 \
+    --hash=sha256:ee9de080e8d6221bbe4ba2667367b1cee0f47a53f60ffc5e431b698cd2f2b214
 defusedxml==0.7.1 \
     --hash=sha256:a352e7e428770286cc899e2542b6cdaedb2b4953ff269a210103ec58f6198a61
 humanize==4.17.0 \
     --hash=sha256:02d0899527760efe18011944f882df4970943b4cdff7b5a0ba7fed43a576ef98
-idna==3.20 \
-    --hash=sha256:ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c
+idna==3.22 \
+    --hash=sha256:31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4
 inflate64==1.0.4 \
     --hash=sha256:61f51f80fa6f367288343c1a2cd20a42af454883087064e9274fd2a8c3a5a200 \
     --hash=sha256:62d1aac3aba094ae42e27ce7581b414c90f218248be0953b6aeb11a127225e5d \
@@ -153,26 +153,26 @@ pycryptodomex==3.24.2 \
     --hash=sha256:1f63e86c2e9e81aaaf3d4dbd9342058f8b7269dce18d9671817a7cb6d1a764b1 \
     --hash=sha256:e340408a601003f235b50117cd16f87b2a5b4760765aafe93340eeaadeb0414d \
     --hash=sha256:fca1303bc8e9ad6a2e61e8e528161f1988776d12b7f523ec2b02e0e2e991424a
-pyppmd==1.3.1 \
-    --hash=sha256:1bd6d179ad39b6191ca0cbe62fb9592f33f49277b4384ad7bc5eb0e6ca27ebee \
-    --hash=sha256:385e92c97c42e8a6f0bfc0e4acfc6c074cb1ba3a2f650f292696dd9f19e2e603 \
-    --hash=sha256:89730cf026416ae2546c92738966ecf117c8176d52c229ad621a61c34643818b \
-    --hash=sha256:bd00522ddfcc292304577386b6c217758c0c10e1fb9ce7877ad7d3b7b821a808 \
-    --hash=sha256:d1683e6d1ba09e377e0ae02de3a518191a3d63ccdb0b6037c74e6ddf577b5644
+pyppmd==1.3.3 \
+    --hash=sha256:03b399cda832daa06bc81408fb502f55b18fdade5fd89eeca10f8961fd3ea2ee \
+    --hash=sha256:1a1aeacae8796229b53dea13c429c5a51d749f9161613d1592fff93b6b305afb \
+    --hash=sha256:67c6fd8087cd330dca1c510ae47ad216e02843a2a509d5158506b2716b00e525 \
+    --hash=sha256:9c456dbfa59321e06be0f5724f9de133b35389bdc4b0098a114bf24fd2a9de28 \
+    --hash=sha256:f9c1080fb82365eb991c96905ba89227c191fa3223903297e4e014de382cb9bb
 requests==2.34.2 \
     --hash=sha256:2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0
 semantic-version==2.10.0 \
     --hash=sha256:de78a3b8e0feda74cabc54aab2da702113e33ac9d9eb9d2389bcf1f58b7d9177
 soupsieve==2.10 ; python_full_version < '3.11.5' \
     --hash=sha256:8596eb8967d744174820280fa62b4542a2e955bfaccca73ed8a13c6eb8e9b502
-soupsieve==4.1.1 ; python_full_version >= '3.11.5' \
-    --hash=sha256:8ff3422dab0b720fb667ee79864d80531a0e57994a13eb701697719ffcb751f6
-texttable==1.7.3 \
-    --hash=sha256:b8eaebd6d32565ce85b79b17e2aa52815889249b37bb6dd0894d3eca67c329f8
+soupsieve==4.1.6 ; python_full_version >= '3.11.5' \
+    --hash=sha256:85558f511c7d71e6695637939f3ff5997d54100abeca44df0d02903fe9368808
+texttable==1.7.6 \
+    --hash=sha256:34ffb8aa73dc6b1f4a2fc277b3352a82c5f73b7e37e1e3b88d484c01afbd52ea
 typing-extensions==4.16.0 \
     --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8
-urllib3==2.8.0 \
-    --hash=sha256:0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3
+urllib3==2.8.1 \
+    --hash=sha256:12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435
 EOF
 }
 
@@ -225,7 +225,7 @@ fetch_sha512() {
 # ---------------------------------------------------------------------------------------------------------------------
 step_apt() {
   # Development headers that Qt 6 needs to build and run headless, plus ShellCheck for scripts.
-  local package status missing=""
+  local package status missing="" try rc problem again out="$LOG_DIR/apt-output.txt"
   for package in $APT_PACKAGES; do
     # Not "dpkg-query … | grep -q": grep -q stops reading at the first match, and under pipefail the pipeline could then fail and report an installed package as missing.
     status=$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null) || status=""
@@ -235,9 +235,47 @@ step_apt() {
     esac
   done
   if [ -n "$missing" ]; then
-    timeout 200 apt-get -o DPkg::Lock::Timeout=60 -o Acquire::Retries=3 update --snapshot "$APT_SNAPSHOT"
+    again="once snapshot.ubuntu.com answers, run as root: apt-get update --snapshot $APT_SNAPSHOT && apt-get install -y --no-install-recommends --snapshot $APT_SNAPSHOT$missing"
+    # snapshot.ubuntu.com is sometimes down for a while (work package X-005), so a failed apt-get update is tried once more after a short pause. apt-get update only warns, and exits 0, when it cannot reach a source, so its output counts too. Two tries of at most 75 s, the pause and the install (at most 120 s) end within the five-minute limit (see Main).
+    for try in 1 2; do
+      rc=0
+      timeout 75 apt-get -o DPkg::Lock::Timeout=60 -o Acquire::Retries=3 update --snapshot "$APT_SNAPSHOT" >"$out" 2>&1 || rc=$?
+      cat "$out"
+      problem=$(grep -m 1 -E '^(E: |[EW]: Failed to fetch https://snapshot\.ubuntu\.com/)' "$out") || problem=""
+      case $rc in
+        0) ;;
+        124) problem="did not finish within 75 s" ;;
+        *) problem=${problem:-"apt-get update stopped with exit code $rc"} ;;
+      esac
+      [ -n "$problem" ] || break
+      if [ "$try" -eq 2 ]; then
+        case $problem in
+          "did not finish"* | *"Failed to fetch"*)
+            note FAILED apt "the Ubuntu snapshot $APT_SNAPSHOT could not be reached, also not on a second try ($problem). No other problem was found: $again" ;;
+          *) note FAILED apt "apt-get update --snapshot $APT_SNAPSHOT failed twice ($problem)" ;;
+        esac
+        return 1
+      fi
+      sleep 15
+    done
+    rc=0
     # shellcheck disable=SC2086
-    timeout 200 apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends --snapshot "$APT_SNAPSHOT" $APT_PACKAGES
+    timeout 120 apt-get -o DPkg::Lock::Timeout=60 install -y --no-install-recommends --snapshot "$APT_SNAPSHOT" $APT_PACKAGES >"$out" 2>&1 || rc=$?
+    cat "$out"
+    if [ "$rc" -ne 0 ]; then
+      # The snapshot can also stop answering after the update, while the install downloads the package files from it: apt then says "E: Failed to fetch https://snapshot.ubuntu.com/…/pool/…" and "E: Unable to fetch some archives…". The install is not tried again, because the five-minute limit leaves no room for it.
+      problem=$(grep -m 1 -E '^E: Failed to fetch https://snapshot\.ubuntu\.com/' "$out") || problem=""
+      if [ -n "$problem" ]; then
+        note FAILED apt "the Ubuntu snapshot $APT_SNAPSHOT could not be reached while apt downloaded the packages ($problem). No other problem was found: $again"
+        return 1
+      fi
+      # A -dev package needs exactly the version of its library that was current at the snapshot date. When the image already has a newer version (a security update), apt does not downgrade it and reports "unmet dependencies", for example "libxml2-dev : Depends: libxml2 (= 2.9.14+dfsg-1.3ubuntu3.9) but 2.9.14+dfsg-1.3ubuntu3.10 is to be installed".
+      problem=$(grep -m 1 -E '\(= [^)]+\) but [^ ]+ is to be installed' "$out") || problem=""
+      if [ -n "$problem" ]; then
+        note FAILED apt "the image has newer libraries than the Ubuntu snapshot $APT_SNAPSHOT, and apt does not downgrade them (${problem# }). APT_SNAPSHOT must move to a date on or after the image's newest package (docs/developer/dependency-update-runbook.md, \"Agent environment\"): report it, for an entry in docs issue #7. Until then, bayan-desktop's CI container installs these headers from its lock (bayan-desktop's AGENTS.md, \"Ubuntu packages\")"
+      fi
+      return 1
+    fi
     apt-get clean
   fi
   note ok apt "Qt build headers and shellcheck (Ubuntu snapshot $APT_SNAPSHOT)"
@@ -247,16 +285,61 @@ step_rust() {
   command -v rustup >/dev/null || { echo "rustup is not installed in this image" >&2; return 1; }
   rustup set auto-self-update disable
   timeout 240 rustup toolchain install "$RUST_STABLE" --profile minimal --component clippy,rustfmt \
-    --target wasm32-unknown-unknown --no-self-update
+    --target wasm32-unknown-unknown,wasm32-wasip1 --no-self-update
   rustup default "$RUST_STABLE"
-  note ok rust "$RUST_STABLE (default) with clippy, rustfmt, wasm32-unknown-unknown"
-  timeout 240 rustup toolchain install "$RUST_NIGHTLY" --profile minimal --no-self-update
-  note ok rust-nightly "$RUST_NIGHTLY (for fuzzing; bayan-core's scripts/dev-setup.sh adds Miri to it)"
-  # Cargo enforces the 24-hour minimum age natively from Rust 1.100 (ADR-0017); older versions only warn about the setting.
-  local minor config="${CARGO_HOME:-$HOME/.cargo}/config.toml"
+  note ok rust "$RUST_STABLE (default) with clippy, rustfmt, wasm32-unknown-unknown, wasm32-wasip1"
+  # Cargo enforces the 24-hour minimum age natively from Rust 1.100 (ADR-0017); older versions only warn about the setting. It is set right after the stable toolchain, so that every Cargo command after it, cargo miri setup among them, runs with the minimum age, whatever happens to the nightly toolchain.
+  local minor config="${CARGO_HOME:-$HOME/.cargo}/config.toml" changed
   minor=$(cut -d. -f2 <<<"$RUST_STABLE")
-  if [ "$minor" -ge 100 ] && ! grep -qs 'global-min-publish-age' "$config"; then
-    printf '\n[registry]\nglobal-min-publish-age = "1 day"\n' >>"$config"
+  if [ "$minor" -ge 100 ]; then
+    # The value is exactly the project's, "1 day": a different one already in the file, weaker or stricter, is replaced, and the replacement is reported.
+    if changed=$(python3 -I - "$config" <<'PY'
+import json, pathlib, re, sys, tomllib
+path = pathlib.Path(sys.argv[1])
+want = "1 day"
+text = path.read_text(encoding="utf-8") if path.exists() else ""
+registry = tomllib.loads(text).get("registry")  # a file that is not valid TOML stops here, unchanged
+old = None if registry is None else registry.get("global-min-publish-age")
+if old == want:
+    sys.exit(0)
+key = f'global-min-publish-age = "{want}"\n'
+lines = text.splitlines(keepends=True)
+header = next((i for i, line in enumerate(lines) if line.split("#", 1)[0].strip() == "[registry]"), None)
+if registry is None:
+    text += ("\n" if text and not text.endswith("\n") else "") + "\n[registry]\n" + key
+elif header is None:
+    sys.exit(f"{path} defines registry without a [registry] header: set {key.strip()} in it by hand")
+elif old is None:
+    lines.insert(header + 1, key)
+    text = "".join(lines)
+else:
+    end = next((i for i in range(header + 1, len(lines)) if lines[i].lstrip().startswith("[")), len(lines))
+    found = [i for i in range(header + 1, end) if re.match(r'\s*"?global-min-publish-age"?\s*=', lines[i])]
+    if len(found) != 1:
+        sys.exit(f"{path} sets global-min-publish-age in a way this script does not change: set {key.strip()} in it by hand")
+    lines[found[0]] = key
+    text = "".join(lines)
+if tomllib.loads(text)["registry"].get("global-min-publish-age") != want:
+    sys.exit(f"could not set global-min-publish-age to {json.dumps(want)} in {path}")
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text(text, encoding="utf-8")
+if old is not None:
+    print(f"global-min-publish-age was {json.dumps(old)}; set to {json.dumps(want)} in {path}")
+PY
+    ); then
+      [ -z "$changed" ] || { echo "$changed"; note ok cargo-config "$changed"; }
+    else
+      note FAILED cargo-config "global-min-publish-age is not \"1 day\" in $config; see $LOG_DIR/rust.log"
+    fi
+  fi
+  # The nightly toolchain with Miri. A failure here gets a note of its own and does not fail this step, whose success (rust_ok in Main) stands for the stable toolchain, which the source builds of refused downloads need.
+  if ! timeout 240 rustup toolchain install "$RUST_NIGHTLY" --profile minimal --component miri --component rust-src --no-self-update; then
+    note FAILED rust-nightly "$RUST_NIGHTLY with miri and rust-src could not be installed; see $LOG_DIR/rust.log"
+  # cargo miri setup builds Miri's copy of the standard library once; it downloads the standard library's own dependencies from crates.io.
+  elif ! timeout 200 cargo "+$RUST_NIGHTLY" miri setup; then
+    note FAILED rust-nightly "$RUST_NIGHTLY is installed, but cargo miri setup failed, so Miri cannot run yet; see $LOG_DIR/rust.log"
+  else
+    note ok rust-nightly "$RUST_NIGHTLY (fuzzing and Miri)"
   fi
 }
 
@@ -435,4 +518,6 @@ write_profile
 } >"$LOG_DIR/summary.txt"
 cat "$LOG_DIR/summary.txt"
 if [ -x /home/user/bayan-web/scripts/dev-setup.sh ]; then /home/user/bayan-web/scripts/dev-setup.sh >/var/log/bayandocs-setup/bayan-web.log 2>&1 || echo "bayan-web dev-setup failed; see /var/log/bayandocs-setup/bayan-web.log"; fi
+# pip-audit, which the supply-chain checks of every repository run (work package X-003), from the docs repository's hash-pinned .github/supply-chain/pip-audit-requirements.txt, installed by its scripts/dev-setup.sh --pip-audit as wheels only. In sessions without the docs repository this does nothing.
+if [ -x /home/user/docs/scripts/dev-setup.sh ]; then /home/user/docs/scripts/dev-setup.sh --pip-audit >/var/log/bayandocs-setup/pip-audit.log 2>&1 || echo "pip-audit setup failed; see /var/log/bayandocs-setup/pip-audit.log"; fi
 exit 0
