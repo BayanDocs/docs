@@ -83,27 +83,27 @@ Only bayan-core and bayan-desktop support Windows. Install:
 
 bayan-core and bayan-server are written in Rust, and bayan-web and bayan-desktop build the engine with it. Install **rustup**, Rust's installer and version manager, at the version this guide pins, after checking the installer against its SHA-256, and without a default toolchain.
 
-The pinned installer is **rustup 1.29.3**, released on 2026-11-03. Each command below downloads it from the Rust project's archive of rustup versions, `https://static.rust-lang.org/rustup/archive/1.29.3/<platform>/`, and checks it against the SHA-256 that the project publishes next to it (the `.sha256` file) before anything runs it.
+The pinned installer is **rustup 1.29.4**, released on 2026-12-17. Each command below downloads it from the Rust project's archive of rustup versions, `https://static.rust-lang.org/rustup/archive/1.29.4/<platform>/`, and checks it against the SHA-256 that the project publishes next to it (the `.sha256` file) before anything runs it.
 
 **Linux (x86-64):**
 
 ```sh
-curl --proto '=https' --tlsv1.2 -fsSO https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-unknown-linux-gnu/rustup-init
-echo "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55  rustup-init" | sha256sum --check
+curl --proto '=https' --tlsv1.2 -fsSO https://static.rust-lang.org/rustup/archive/1.29.4/x86_64-unknown-linux-gnu/rustup-init
+echo "dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13  rustup-init" | sha256sum --check
 ```
 
 **macOS on Apple Silicon:**
 
 ```sh
-curl --proto '=https' --tlsv1.2 -fsSO https://static.rust-lang.org/rustup/archive/1.29.3/aarch64-apple-darwin/rustup-init
-echo "63752a1919a3a4793173ec70f8f212621a7ce38ba6a246095984482f4de20f9f  rustup-init" | shasum -a 256 --check
+curl --proto '=https' --tlsv1.2 -fsSO https://static.rust-lang.org/rustup/archive/1.29.4/aarch64-apple-darwin/rustup-init
+echo "217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8  rustup-init" | shasum -a 256 --check
 ```
 
 **macOS on Intel** (which bayan-web supports):
 
 ```sh
-curl --proto '=https' --tlsv1.2 -fsSO https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-apple-darwin/rustup-init
-echo "bc107f1fb0228de7fa32413c89c1b305cea9cd256e94b01150cd054128145429  rustup-init" | shasum -a 256 --check
+curl --proto '=https' --tlsv1.2 -fsSO https://static.rust-lang.org/rustup/archive/1.29.4/x86_64-apple-darwin/rustup-init
+echo "f97e49b1b02ec47930267463c8f1167971e1cef8b664ef98eabb891cdd420d40  rustup-init" | shasum -a 256 --check
 ```
 
 Go on only if the check printed `rustup-init: OK`; otherwise delete the file and report it in an issue. Then, on Linux and macOS, run the installer without a default toolchain, load Cargo's programs into the terminal you are in (new terminals find them by themselves), and stop rustup from updating itself:
@@ -119,11 +119,11 @@ rustup set auto-self-update disable
 **Windows (x64)**, in PowerShell:
 
 ```powershell
-Invoke-WebRequest https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-pc-windows-msvc/rustup-init.exe -OutFile rustup-init.exe -UseBasicParsing
-(Get-FileHash rustup-init.exe -Algorithm SHA256).Hash -eq '38027d51d69a5d05493627a0634dbea52d6cd793c8f072d2373d3f4163eec7db'
+Invoke-WebRequest https://static.rust-lang.org/rustup/archive/1.29.4/x86_64-pc-windows-msvc/rustup-init.exe -OutFile rustup-init.exe -UseBasicParsing
+(Get-FileHash rustup-init.exe -Algorithm SHA256).Hash -eq '0dc87b5146cae6cc2f7dd73ba0c44d5937cdbb50b3937d6a5bb3b9a8f303876b'
 ```
 
-Go on only if the second line printed `True`; otherwise delete the file and report it in an issue. Then run `.\rustup-init.exe --default-toolchain none`, delete `rustup-init.exe`, and in a new terminal run `rustup set auto-self-update disable`.
+Go on only if the second line printed `True`; otherwise delete the file and report it in an issue. Then run `.\rustup-init.exe --default-toolchain none`, delete `rustup-init.exe`, and in a new terminal run `rustup set auto-self-update disable`. The installer offers to install Visual Studio only when it finds none, and since rustup 1.29.4 that offer installs Visual Studio 2026; bayan-desktop names Visual Studio 2022, so if you see the offer, install Visual Studio 2022 as [step 1](#windows) says and run the installer again instead.
 
 Why this way: each Rust repository pins its exact Rust version, with the components and targets it needs, in `rust-toolchain.toml`, and rustup installs exactly that version the first time you run `cargo` in the repository, checking every download against the release's checksums. The installer itself is pinned here and checked before it runs, like every other download ([ADR-0017](../adr/0017-supply-chain-and-dependency-policy.md)). Without a default toolchain, rustup installs no other Rust version (a brand-new release could be younger than the 24 hours that ADR-0017 requires), and with self-update disabled it never replaces itself with a newer, unchecked version, as in CI (`rustup set auto-self-update disable` in bayan-core's `verify.yml` and bayan-web's `ci.yml`). So ignore rustup's hint to run `rustup default stable`, and lines such as `cargo:rerun-if-env-changed=CC` and `CC = None` at the end of the installer's output: they are harmless. The pinned installer moves in the monthly dependency session ([dependency update runbook](dependency-update-runbook.md#docs)).
 
