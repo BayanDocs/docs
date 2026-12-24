@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 BayanDocs contributors
 # SPDX-License-Identifier: MIT-0
 #
-# BayanDocs cloud environment setup script, version 2026-11-20.1.
+# BayanDocs cloud environment setup script, version 2026-12-24.1.
 #
 # Installs the tools that BayanDocs agent sessions need in a Claude Code cloud environment (Ubuntu 24.04, x86-64, run as root before Claude Code starts). Paste this whole file into the environment's settings: the cloud environment menu in the session's title bar, then Edit, then "Setup script". The result is cached for about seven days, or until this script or the network settings change. Canonical copy: https://github.com/BayanDocs/docs/blob/main/scripts/cloud-environment-setup.sh
 #
@@ -25,7 +25,7 @@ export NODE_EXTRA_CA_CERTS="${NODE_EXTRA_CA_CERTS:-$SYSTEM_CA}"
 # ---------------------------------------------------------------------------------------------------------------------
 # Pins. Update only in the monthly dependency session, checking each publish date (at least 24 hours old) and hash.
 # ---------------------------------------------------------------------------------------------------------------------
-SCRIPT_VERSION=2026-11-20.1
+SCRIPT_VERSION=2026-12-24.1
 APT_SNAPSHOT=20261223T000000Z    # Ubuntu archive as of 2026-12-23 00:00 UTC (snapshot.ubuntu.com): before the cutoff, on or after the newest Ubuntu package of this environment's image (which the image no longer logs, so the monthly session proves the date with dry runs), and within those bounds the snapshot date of the CI locks (deps/ubuntu-packages.lock in bayan-desktop and bayan-web); docs/developer/dependency-update-runbook.md, "Agent environment"
 APT_PACKAGES="libgl-dev libegl-dev libvulkan-dev libxkbcommon-dev libfontconfig-dev libdbus-1-dev shellcheck"
 RUST_STABLE=1.100.1              # released 2026-11-27; keep equal to rust-toolchain.toml in bayan-core and bayan-server
