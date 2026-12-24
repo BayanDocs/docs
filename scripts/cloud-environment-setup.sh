@@ -285,9 +285,9 @@ step_rust() {
   command -v rustup >/dev/null || { echo "rustup is not installed in this image" >&2; return 1; }
   rustup set auto-self-update disable
   timeout 240 rustup toolchain install "$RUST_STABLE" --profile minimal --component clippy,rustfmt \
-    --target wasm32-unknown-unknown --no-self-update
+    --target wasm32-unknown-unknown,wasm32-wasip1 --no-self-update
   rustup default "$RUST_STABLE"
-  note ok rust "$RUST_STABLE (default) with clippy, rustfmt, wasm32-unknown-unknown"
+  note ok rust "$RUST_STABLE (default) with clippy, rustfmt, wasm32-unknown-unknown, wasm32-wasip1"
   timeout 240 rustup toolchain install "$RUST_NIGHTLY" --profile minimal --component miri --component rust-src --no-self-update
   # Builds Miri's copy of the standard library once; it downloads the standard library's own dependencies from crates.io.
   timeout 200 cargo "+$RUST_NIGHTLY" miri setup
