@@ -288,8 +288,10 @@ step_rust() {
     --target wasm32-unknown-unknown --no-self-update
   rustup default "$RUST_STABLE"
   note ok rust "$RUST_STABLE (default) with clippy, rustfmt, wasm32-unknown-unknown"
-  timeout 240 rustup toolchain install "$RUST_NIGHTLY" --profile minimal --no-self-update
-  note ok rust-nightly "$RUST_NIGHTLY (for fuzzing; bayan-core's scripts/dev-setup.sh adds Miri to it)"
+  timeout 240 rustup toolchain install "$RUST_NIGHTLY" --profile minimal --component miri --component rust-src --no-self-update
+  # Builds Miri's copy of the standard library once; it downloads the standard library's own dependencies from crates.io.
+  timeout 200 cargo "+$RUST_NIGHTLY" miri setup
+  note ok rust-nightly "$RUST_NIGHTLY (fuzzing and Miri)"
   # Cargo enforces the 24-hour minimum age natively from Rust 1.100 (ADR-0017); older versions only warn about the setting.
   local minor config="${CARGO_HOME:-$HOME/.cargo}/config.toml"
   minor=$(cut -d. -f2 <<<"$RUST_STABLE")
