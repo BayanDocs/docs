@@ -289,32 +289,48 @@ step_rust() {
   rustup default "$RUST_STABLE"
   note ok rust "$RUST_STABLE (default) with clippy, rustfmt, wasm32-unknown-unknown, wasm32-wasip1"
   # Cargo enforces the 24-hour minimum age natively from Rust 1.100 (ADR-0017); older versions only warn about the setting. Set it before the nightly toolchain and Miri, whose downloads can fail on their own, so that such a failure, which stops this step, never leaves Cargo without the minimum age.
-  local minor config="${CARGO_HOME:-$HOME/.cargo}/config.toml"
+  local minor config="${CARGO_HOME:-$HOME/.cargo}/config.toml" changed
   minor=$(cut -d. -f2 <<<"$RUST_STABLE")
-  if [ "$minor" -ge 100 ] && ! python3 -I - "$config" <<'PY'
-import pathlib, sys, tomllib
+  if [ "$minor" -ge 100 ]; then
+    # The value is exactly the project's, "1 day": a different one already in the file, weaker or stricter, is replaced, and the replacement is reported.
+    if changed=$(python3 -I - "$config" <<'PY'
+import json, pathlib, re, sys, tomllib
 path = pathlib.Path(sys.argv[1])
+want = "1 day"
 text = path.read_text(encoding="utf-8") if path.exists() else ""
 registry = tomllib.loads(text).get("registry")  # a file that is not valid TOML stops here, unchanged
-if registry is not None and "global-min-publish-age" in registry:
+old = None if registry is None else registry.get("global-min-publish-age")
+if old == want:
     sys.exit(0)
-key = 'global-min-publish-age = "1 day"\n'
+key = f'global-min-publish-age = "{want}"\n'
 lines = text.splitlines(keepends=True)
 header = next((i for i, line in enumerate(lines) if line.split("#", 1)[0].strip() == "[registry]"), None)
 if registry is None:
     text += ("\n" if text and not text.endswith("\n") else "") + "\n[registry]\n" + key
-elif header is not None:
+elif header is None:
+    sys.exit(f"{path} defines registry without a [registry] header: set {key.strip()} in it by hand")
+elif old is None:
     lines.insert(header + 1, key)
     text = "".join(lines)
 else:
-    sys.exit(f"{path} defines registry without a [registry] header: add {key.strip()} to it by hand")
-if tomllib.loads(text)["registry"].get("global-min-publish-age") != "1 day":
-    sys.exit(f"could not add global-min-publish-age to {path}")
+    end = next((i for i in range(header + 1, len(lines)) if lines[i].lstrip().startswith("[")), len(lines))
+    found = [i for i in range(header + 1, end) if re.match(r'\s*"?global-min-publish-age"?\s*=', lines[i])]
+    if len(found) != 1:
+        sys.exit(f"{path} sets global-min-publish-age in a way this script does not change: set {key.strip()} in it by hand")
+    lines[found[0]] = key
+    text = "".join(lines)
+if tomllib.loads(text)["registry"].get("global-min-publish-age") != want:
+    sys.exit(f"could not set global-min-publish-age to {json.dumps(want)} in {path}")
 path.parent.mkdir(parents=True, exist_ok=True)
 path.write_text(text, encoding="utf-8")
+if old is not None:
+    print(f"global-min-publish-age was {json.dumps(old)}; set to {json.dumps(want)} in {path}")
 PY
-  then
-    note FAILED cargo-config "global-min-publish-age is not set in $config; see $LOG_DIR/rust.log"
+    ); then
+      [ -z "$changed" ] || { echo "$changed"; note ok cargo-config "$changed"; }
+    else
+      note FAILED cargo-config "global-min-publish-age is not \"1 day\" in $config; see $LOG_DIR/rust.log"
+    fi
   fi
   timeout 240 rustup toolchain install "$RUST_NIGHTLY" --profile minimal --component miri --component rust-src --no-self-update
   # Builds Miri's copy of the standard library once; it downloads the standard library's own dependencies from crates.io.
