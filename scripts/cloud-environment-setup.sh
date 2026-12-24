@@ -288,7 +288,7 @@ step_rust() {
     --target wasm32-unknown-unknown,wasm32-wasip1 --no-self-update
   rustup default "$RUST_STABLE"
   note ok rust "$RUST_STABLE (default) with clippy, rustfmt, wasm32-unknown-unknown, wasm32-wasip1"
-  # Cargo enforces the 24-hour minimum age natively from Rust 1.100 (ADR-0017); older versions only warn about the setting. Set it before the nightly toolchain and Miri, whose downloads can fail on their own, so that such a failure, which stops this step, never leaves Cargo without the minimum age.
+  # Cargo enforces the 24-hour minimum age natively from Rust 1.100 (ADR-0017); older versions only warn about the setting. It is set right after the stable toolchain, so that every Cargo command after it, cargo miri setup among them, runs with the minimum age, whatever happens to the nightly toolchain.
   local minor config="${CARGO_HOME:-$HOME/.cargo}/config.toml" changed
   minor=$(cut -d. -f2 <<<"$RUST_STABLE")
   if [ "$minor" -ge 100 ]; then
@@ -332,10 +332,15 @@ PY
       note FAILED cargo-config "global-min-publish-age is not \"1 day\" in $config; see $LOG_DIR/rust.log"
     fi
   fi
-  timeout 240 rustup toolchain install "$RUST_NIGHTLY" --profile minimal --component miri --component rust-src --no-self-update
-  # Builds Miri's copy of the standard library once; it downloads the standard library's own dependencies from crates.io.
-  timeout 200 cargo "+$RUST_NIGHTLY" miri setup
-  note ok rust-nightly "$RUST_NIGHTLY (fuzzing and Miri)"
+  # The nightly toolchain with Miri. A failure here gets a note of its own and does not fail this step, whose success (rust_ok in Main) stands for the stable toolchain, which the source builds of refused downloads need.
+  if ! timeout 240 rustup toolchain install "$RUST_NIGHTLY" --profile minimal --component miri --component rust-src --no-self-update; then
+    note FAILED rust-nightly "$RUST_NIGHTLY with miri and rust-src could not be installed; see $LOG_DIR/rust.log"
+  # cargo miri setup builds Miri's copy of the standard library once; it downloads the standard library's own dependencies from crates.io.
+  elif ! timeout 200 cargo "+$RUST_NIGHTLY" miri setup; then
+    note FAILED rust-nightly "$RUST_NIGHTLY is installed, but cargo miri setup failed, so Miri cannot run yet; see $LOG_DIR/rust.log"
+  else
+    note ok rust-nightly "$RUST_NIGHTLY (fuzzing and Miri)"
+  fi
 }
 
 # Install one release binary; if the download is refused, leave a note so that it is built from source later.
