@@ -497,4 +497,6 @@ write_profile
 } >"$LOG_DIR/summary.txt"
 cat "$LOG_DIR/summary.txt"
 if [ -x /home/user/bayan-web/scripts/dev-setup.sh ]; then /home/user/bayan-web/scripts/dev-setup.sh >/var/log/bayandocs-setup/bayan-web.log 2>&1 || echo "bayan-web dev-setup failed; see /var/log/bayandocs-setup/bayan-web.log"; fi
+# pip-audit, which the supply-chain checks of every repository run (work package X-003), from the docs repository's hash-pinned .github/supply-chain/pip-audit-requirements.txt, installed by its scripts/dev-setup.sh --pip-audit as wheels only. In sessions without the docs repository this does nothing.
+if [ -x /home/user/docs/scripts/dev-setup.sh ]; then /home/user/docs/scripts/dev-setup.sh --pip-audit >/var/log/bayandocs-setup/pip-audit.log 2>&1 || echo "pip-audit setup failed; see /var/log/bayandocs-setup/pip-audit.log"; fi
 exit 0
