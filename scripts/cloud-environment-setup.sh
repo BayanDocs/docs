@@ -288,11 +288,7 @@ step_rust() {
     --target wasm32-unknown-unknown,wasm32-wasip1 --no-self-update
   rustup default "$RUST_STABLE"
   note ok rust "$RUST_STABLE (default) with clippy, rustfmt, wasm32-unknown-unknown, wasm32-wasip1"
-  timeout 240 rustup toolchain install "$RUST_NIGHTLY" --profile minimal --component miri --component rust-src --no-self-update
-  # Builds Miri's copy of the standard library once; it downloads the standard library's own dependencies from crates.io.
-  timeout 200 cargo "+$RUST_NIGHTLY" miri setup
-  note ok rust-nightly "$RUST_NIGHTLY (fuzzing and Miri)"
-  # Cargo enforces the 24-hour minimum age natively from Rust 1.100 (ADR-0017); older versions only warn about the setting.
+  # Cargo enforces the 24-hour minimum age natively from Rust 1.100 (ADR-0017); older versions only warn about the setting. Set it before the nightly toolchain and Miri, whose downloads can fail on their own, so that such a failure, which stops this step, never leaves Cargo without the minimum age.
   local minor config="${CARGO_HOME:-$HOME/.cargo}/config.toml"
   minor=$(cut -d. -f2 <<<"$RUST_STABLE")
   if [ "$minor" -ge 100 ] && ! python3 -I - "$config" <<'PY'
@@ -320,6 +316,10 @@ PY
   then
     note FAILED cargo-config "global-min-publish-age is not set in $config; see $LOG_DIR/rust.log"
   fi
+  timeout 240 rustup toolchain install "$RUST_NIGHTLY" --profile minimal --component miri --component rust-src --no-self-update
+  # Builds Miri's copy of the standard library once; it downloads the standard library's own dependencies from crates.io.
+  timeout 200 cargo "+$RUST_NIGHTLY" miri setup
+  note ok rust-nightly "$RUST_NIGHTLY (fuzzing and Miri)"
 }
 
 # Install one release binary; if the download is refused, leave a note so that it is built from source later.
