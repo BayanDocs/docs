@@ -293,8 +293,30 @@ step_rust() {
   # Cargo enforces the 24-hour minimum age natively from Rust 1.100 (ADR-0017); older versions only warn about the setting.
   local minor config="${CARGO_HOME:-$HOME/.cargo}/config.toml"
   minor=$(cut -d. -f2 <<<"$RUST_STABLE")
-  if [ "$minor" -ge 100 ] && ! grep -qs 'global-min-publish-age' "$config"; then
-    printf '\n[registry]\nglobal-min-publish-age = "1 day"\n' >>"$config"
+  if [ "$minor" -ge 100 ] && ! python3 -I - "$config" <<'PY'
+import pathlib, sys, tomllib
+path = pathlib.Path(sys.argv[1])
+text = path.read_text(encoding="utf-8") if path.exists() else ""
+registry = tomllib.loads(text).get("registry")  # a file that is not valid TOML stops here, unchanged
+if registry is not None and "global-min-publish-age" in registry:
+    sys.exit(0)
+key = 'global-min-publish-age = "1 day"\n'
+lines = text.splitlines(keepends=True)
+header = next((i for i, line in enumerate(lines) if line.split("#", 1)[0].strip() == "[registry]"), None)
+if registry is None:
+    text += ("\n" if text and not text.endswith("\n") else "") + "\n[registry]\n" + key
+elif header is not None:
+    lines.insert(header + 1, key)
+    text = "".join(lines)
+else:
+    sys.exit(f"{path} defines registry without a [registry] header: add {key.strip()} to it by hand")
+if tomllib.loads(text)["registry"].get("global-min-publish-age") != "1 day":
+    sys.exit(f"could not add global-min-publish-age to {path}")
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text(text, encoding="utf-8")
+PY
+  then
+    note FAILED cargo-config "global-min-publish-age is not set in $config; see $LOG_DIR/rust.log"
   fi
 }
 
