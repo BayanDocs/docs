@@ -13,7 +13,8 @@ permissions: {}
 
 concurrency:
   group: verify-${{ github.ref }}
-  cancel-in-progress: true
+  # Only a newer push to the same pull request cancels a run: a later push to main never cancels a run of main that has started, with its save of the link cache (L3 of the architecture reviews of 2026-10-27 and 2026-11-20).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
