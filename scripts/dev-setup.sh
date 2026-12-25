@@ -42,7 +42,8 @@ if [[ $mode == pip-audit ]]; then
   fi
   mkdir -p "$link_dir"
   ln -sfn "$venv/bin/pip-audit" "$link_dir/pip-audit"
-  echo "ok       $("$venv/bin/pip-audit" --version) ($link_dir/pip-audit)"
+  # pip-audit starts Python by itself (its dependency pip-api runs pip as a module), and that Python would put its working folder first on its module path: run it from the virtual environment's folder, with PYTHONSAFEPATH=1 (PY-ISOLATE).
+  echo "ok       $(cd "$venv" && PYTHONSAFEPATH=1 "$venv/bin/pip-audit" --version) ($link_dir/pip-audit)"
   case ":$PATH:" in
     *":$link_dir:"*) ;;
     *) echo "note: add $link_dir to your PATH, or run $venv/bin/pip-audit" ;;
