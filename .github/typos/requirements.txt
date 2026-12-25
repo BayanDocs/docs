@@ -1,0 +1,5 @@
+# typos, the spell checker that scripts/verify.sh runs: a copy of req_typos in the BayanDocs cloud environment's setup script (docs/scripts/cloud-environment-setup.sh), an exact version with its SHA-256 hash (ADR-0017).
+# Nothing installs from this file. The setup script installs typos from req_typos, as root in every agent session, and scripts/dev-setup.sh takes its pin from there for CI; this copy exists so that the supply-chain workflow, whose pip-audit job audits every *requirements*.txt file that Git tracks, audits typos too (GitHub's dependency graph also reads it, so Dependabot security alerts cover it).
+# Changed only together with req_typos, in the monthly dependency session or for a security alert: scripts/tests/test_repository_baseline.py fails unless the lines below equal req_typos. Only the docs repository has this file.
+typos==1.53.0 \
+    --hash=sha256:c4bb011a3f73e7dcea6d5a8e753e5922219ac965df8a92973689c7c5644dcd74

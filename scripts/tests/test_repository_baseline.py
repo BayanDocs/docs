@@ -5,13 +5,15 @@
 # Keeps the repository baseline of work packages X-001 and X-002 in step with the documents it copies:
 #   - .github/pull_request_template.md is the hand-off template of plan/06-agent-workflow.md, word for word;
 #   - .github/reuse/ pins the same REUSE as the cloud environment (scripts/cloud-environment-setup.sh), so that CI checks with the tool that agent sessions use;
-#   - the workflow-lint workflow pins the same zizmor (.github/workflow-lint/requirements.txt) and pinact (.github/workflows/workflow-lint.yml) as the cloud environment, for the same reason.
-# The other four repositories carry copies of the same files; the monthly dependency session updates them together.
+#   - the workflow-lint workflow pins the same zizmor (.github/workflow-lint/requirements.txt) and pinact (.github/workflows/workflow-lint.yml) as the cloud environment, for the same reason;
+#   - .github/typos/requirements.txt and .github/aqtinstall/requirements.txt are copies of req_typos and req_aqtinstall, the setup script's lists of the Python tools that only this repository pins: nothing installs from them, but the supply-chain workflow's pip-audit reads only the *requirements*.txt files that Git tracks, so without them it would never audit those tools, which agent sessions install as root; and every req_* list of the setup script must have such a copy among the files that pip-audit audits, so that a list added later cannot go unaudited.
+# The other four repositories carry copies of the files of the first three items, and the monthly dependency session updates them together; the two copies of the last item exist only here.
 #
 # scripts/verify.sh runs these tests; to run them alone: python3 -m unittest discover -s scripts/tests -v
 
 from __future__ import annotations
 
+import importlib.util
 import re
 import unittest
 from pathlib import Path
@@ -28,10 +30,33 @@ def setup_script_requirements(function: str) -> str:
     return match.group(1).strip()
 
 
+def setup_script_lists() -> list[str]:
+    """The names of the req_* functions of the cloud environment setup script, each of which prints the hash-pinned requirements of one Python tool that the script installs."""
+    text = (ROOT / "scripts" / "cloud-environment-setup.sh").read_text(encoding="utf-8")
+    return re.findall(r"^(req_\w+)\(\)", text, re.MULTILINE)
+
+
+def requirements_text(path: Path) -> str:
+    """The requirements in a requirements file, without its comment lines."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return "\n".join(line for line in lines if not line.startswith("#")).strip()
+
+
 def requirements_file(name: str, folder: str = "reuse") -> str:
     """A requirements file of .github/<folder>/ without its comment lines."""
-    lines = (ROOT / ".github" / folder / name).read_text(encoding="utf-8").splitlines()
-    return "\n".join(line for line in lines if not line.startswith("#")).strip()
+    path = ROOT / ".github" / folder / name
+    if not path.is_file():
+        raise AssertionError(f".github/{folder}/{name} does not exist")
+    return requirements_text(path)
+
+
+def audited_requirements_files() -> list[str]:
+    """The requirements files that the supply-chain workflow's pip-audit job audits, relative to the repository: the list of .github/supply-chain/audit_python_tools.py itself (every *requirements*.txt that Git tracks)."""
+    spec = importlib.util.spec_from_file_location("audit_python_tools", ROOT / ".github" / "supply-chain" / "audit_python_tools.py")
+    assert spec is not None and spec.loader is not None
+    audit = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(audit)
+    return audit.requirement_files(ROOT)
 
 
 def setup_script_binary(name: str) -> list[str]:
@@ -80,6 +105,35 @@ class WorkflowLintPinTests(unittest.TestCase):
         self.assertEqual(url, f"https://github.com/suzuki-shunsuke/pinact/releases/download/v{version}/pinact_linux_amd64.tar.gz")
         workflow = (ROOT / ".github" / "workflows" / "workflow-lint.yml").read_text(encoding="utf-8")
         self.assertIn('"https://github.com/suzuki-shunsuke/pinact/releases/download/v$PINACT_VERSION/pinact_linux_amd64.tar.gz"', workflow)
+
+
+class AuditedCopyTests(unittest.TestCase):
+    """typos and aqtinstall, which only this repository pins, are installed from lists in the setup script, which pip-audit does not read: it reads only the *requirements*.txt files that Git tracks. Their tracked copies let the supply-chain workflow audit them, as long as each copy equals its list; and every list of the setup script needs such a copy, so that one added later cannot go unaudited."""
+
+    def assert_copy(self, function: str, folder: str) -> None:
+        self.assertEqual(
+            requirements_file("requirements.txt", folder=folder),
+            setup_script_requirements(function),
+            f"copy {function} of scripts/cloud-environment-setup.sh into .github/{folder}/requirements.txt, below its comment lines",
+        )
+
+    def test_the_typos_copy_is_req_typos(self) -> None:
+        self.assert_copy("req_typos", "typos")
+
+    def test_the_aqtinstall_copy_is_req_aqtinstall(self) -> None:
+        self.assert_copy("req_aqtinstall", "aqtinstall")
+
+    def test_every_list_of_the_setup_script_has_a_copy_that_pip_audit_audits(self) -> None:
+        lists = setup_script_lists()
+        self.assertTrue(lists, "found no req_* function in scripts/cloud-environment-setup.sh")
+        audited = {name: requirements_text(ROOT / name) for name in audited_requirements_files()}
+        for function in lists:
+            with self.subTest(function=function):
+                copies = [name for name, text in audited.items() if text == setup_script_requirements(function)]
+                self.assertTrue(
+                    copies,
+                    f"pip-audit audits no copy of {function}: put its lines, below a comment header, in a *requirements*.txt file that Git tracks (as .github/typos/requirements.txt does for req_typos), with a test here that keeps the two equal",
+                )
 
 
 if __name__ == "__main__":
