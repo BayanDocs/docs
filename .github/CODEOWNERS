@@ -14,6 +14,8 @@
 **/CLAUDE.local.md @Gabrielc1925
 # How Git shows and checks out files, in whatever folder (Git reads a .gitattributes in every folder): an attribute such as -diff, binary or linguist-generated hides a file's changes from git diff, which agent reviewers read, and from GitHub's review page, and text, eol or working-tree-encoding change the bytes that a checkout writes.
 **/.gitattributes @Gabrielc1925
+# Where vulnerability reports go: SECURITY.md sends them to GitHub's private vulnerability reporting, or to security@bayandocs.org, so a change could redirect reports of vulnerabilities that are not public yet (the security review of bayan-web#25).
+/SECURITY.md @Gabrielc1925
 # Authorization: the organization's access and security settings, applied with an owner's token.
 /scripts/github-settings.py @Gabrielc1925
 # The verification gate, its tools, tests and configuration: CI runs a pull request's own copy of them, so a change here can weaken the check that judges it. scripts/verify.sh is the gate; scripts/dev-setup.sh installs its pinned tools and checks their SHA-256 before it runs; scripts/link-report.py decides part of the external-link check; scripts/tests/ holds the scripts' unit tests, which also check that the shared CI files' pins, and the copies of the setup script's own Python lists that pip-audit audits, equal the setup script's; scripts/python-tool-hashes.py, which writes the hash-pinned Python requirements of the setup script in the monthly dependency session, runs in the gate too, because its unit tests load and call it; lychee.toml and typos.toml configure the link and spelling checks.
