@@ -37,12 +37,13 @@ if [[ $mode == pip-audit ]]; then
   link_dir="$HOME/.local/bin"
   if [[ ! -x $venv/bin/pip-audit ]]; then
     rm -rf -- "$venv"
-    python3 -m venv "$venv"
+    python3 -I -m venv "$venv"
     "$venv/bin/pip" install --quiet --no-input --disable-pip-version-check --require-hashes --only-binary :all: --requirement "$requirements"
   fi
   mkdir -p "$link_dir"
   ln -sfn "$venv/bin/pip-audit" "$link_dir/pip-audit"
-  echo "ok       $("$venv/bin/pip-audit" --version) ($link_dir/pip-audit)"
+  # pip-audit starts Python by itself (its dependency pip-api runs pip as a module), and that Python would put its working folder first on its module path: run it from the virtual environment's folder, with PYTHONSAFEPATH=1 (PY-ISOLATE).
+  echo "ok       $(cd "$venv" && PYTHONSAFEPATH=1 "$venv/bin/pip-audit" --version) ($link_dir/pip-audit)"
   case ":$PATH:" in
     *":$link_dir:"*) ;;
     *) echo "note: add $link_dir to your PATH, or run $venv/bin/pip-audit" ;;
@@ -114,7 +115,7 @@ install_typos() {
   local tmp
   tmp=$(mktemp -d)
   fetch "$typos_url" "$typos_sha256" "$tmp/typos.whl" || { rm -rf -- "$tmp"; return 1; }
-  python3 - "$tmp/typos.whl" "typos-$typos_version.data/scripts/typos" "$tmp/typos" <<'EOF'
+  python3 -I - "$tmp/typos.whl" "typos-$typos_version.data/scripts/typos" "$tmp/typos" <<'EOF'
 import shutil, sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as wheel, wheel.open(sys.argv[2]) as source, open(sys.argv[3], "wb") as target:
     shutil.copyfileobj(source, target)
