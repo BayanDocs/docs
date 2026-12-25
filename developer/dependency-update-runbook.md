@@ -103,6 +103,8 @@ After changing any of them, run `python3 .github/supply-chain/audit_python_tools
 
 Gate: `cargo xtask verify`.
 
+After updating miniz_oxide (the Crates row) or the Rust toolchain, also run `cargo test -p bayan-opc --release --test memory_bound -- --ignored --nocapture` on 64-bit Linux ([BayanDocs/bayan-core#73](https://github.com/BayanDocs/bayan-core/pull/73)), which the gate skips. It measures bayan-opc's memory bound again, prints the table of figures and fails when one exceeds what bayan-opc's crate documentation gives ("Limits" in `crates/bayan-opc/src/lib.rs`); copy the table into the pull request, and treat a failure like a failing gate (step 4 above).
+
 ### bayan-server
 
 | Pin | Where | How to update |
