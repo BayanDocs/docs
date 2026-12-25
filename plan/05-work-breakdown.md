@@ -72,6 +72,7 @@ Briefs are in [workpackages/phase-0/](../workpackages/README.md#phase-0--bedrock
 | [DESK-003](../workpackages/phase-0/DESK-003-real-engine-boundary-tests.md) | The desktop's tests and sanitizers against the real engine boundary | desktop | M | DESK-002, CORE-007 | 4 |
 | [WEB-003](../workpackages/phase-0/WEB-003-automated-accessibility-rules.md) | Automated accessibility rules (axe) in the end-to-end tests | web | S | WEB-002 | 4 |
 | [X-005](../workpackages/phase-0/X-005-ubuntu-packages-in-ci.md) | Ubuntu packages in CI: exact files on a pinned base, from more than one source | desktop + web + docs | L | X-003, X-004; ADR-0017's amendment of 2026-11-05 (Accepted 2026-11-12) | 4 |
+| [CORE-015](../workpackages/phase-0/CORE-015-fuzzing-required-check.md) | Fuzzing as a required check: every pull request and the merge queue, three new targets, a formatted and linted fuzz workspace | core | M | CORE-002, CORE-010, CORE-011, LAB-003, LAB-004 | 4 |
 | [CORE-013](../workpackages/phase-0/CORE-013-protocol-v1-session-keys-and-vectors.md) | Engine protocol v1, part 1: the session, keys, revisions, accessibility limits and the conformance vectors | core | L | CORE-007, CORE-010 | 5 |
 | [CORE-014](../workpackages/phase-0/CORE-014-protocol-v1-text-input-clipboard-and-a11y.md) | Engine protocol v1, part 2: replacing text, the caret, hit-testing, the clipboard and accessible text | core | L | CORE-013 | 6 |
 | [DESK-004](../workpackages/phase-0/DESK-004-desktop-on-protocol-v1.md) | The desktop on engine protocol v1: sessions, restarts through core, keys, revisions and accessibility limits | desktop | L | CORE-013, DESK-003 | 6 |
@@ -93,7 +94,7 @@ flowchart LR
     CORE003[CORE-003]; LAB002[LAB-002]; LAB004[LAB-004]; DESK002[DESK-002]; WEB002[WEB-002]; CORE010[CORE-010]; CORE011[CORE-011]; CORE012[CORE-012]; X004[X-004]
   end
   subgraph W4["Wave 4"]
-    CORE008[CORE-008]; LAB005[LAB-005]; SRV003[SRV-003]; DOCS002[DOCS-002]; DESK003[DESK-003]; WEB003[WEB-003]; X005[X-005]
+    CORE008[CORE-008]; LAB005[LAB-005]; SRV003[SRV-003]; DOCS002[DOCS-002]; DESK003[DESK-003]; WEB003[WEB-003]; X005[X-005]; CORE015[CORE-015]
   end
   subgraph W5["Wave 5"]
     CORE013[CORE-013]
@@ -137,6 +138,11 @@ flowchart LR
   X002 --> X004
   X003 --> X005
   X004 --> X005
+  CORE002 --> CORE015
+  CORE010 --> CORE015
+  CORE011 --> CORE015
+  LAB003 --> CORE015
+  LAB004 --> CORE015
   DESK002 --> DESK003
   CORE007 --> DESK003
   WEB002 --> WEB003
@@ -167,6 +173,7 @@ flowchart LR
   DESK003 --> GATE
   WEB003 --> GATE
   X005 --> GATE
+  CORE015 --> GATE
 ```
 
 **Suggested pace:** run three to five work packages at a time, so that you can review every pull request properly. Wave 1 alone is six independent packages; start with CORE-001, SRV-001 and WEB-001 if you want the fewest moving parts.
