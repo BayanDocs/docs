@@ -189,7 +189,7 @@ check_external_links() {
   report=$(mktemp)
   messages=$(mktemp)
   printf '%s\n' "${link_sources[@]}" | lychee --config lychee.toml --cache --scheme https --scheme http --no-progress --verbose --format json --output "$report" --files-from - 2>"$messages" || status=$?
-  if [[ $status -ne 0 && $status -ne 2 ]] || ! python3 scripts/link-report.py "$report"; then
+  if [[ $status -ne 0 && $status -ne 2 ]] || ! python3 -I scripts/link-report.py "$report"; then
     cat "$messages" >&2
     if [[ $status -eq 0 ]]; then
       status=1
@@ -204,7 +204,7 @@ check_spelling() {
 }
 
 check_script_tests() {
-  python3 -m unittest discover --start-directory scripts/tests
+  python3 -I -m unittest discover --start-directory scripts/tests
 }
 
 run "Pinned tools are installed" check_tools

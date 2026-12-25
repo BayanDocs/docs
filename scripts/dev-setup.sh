@@ -37,7 +37,7 @@ if [[ $mode == pip-audit ]]; then
   link_dir="$HOME/.local/bin"
   if [[ ! -x $venv/bin/pip-audit ]]; then
     rm -rf -- "$venv"
-    python3 -m venv "$venv"
+    python3 -I -m venv "$venv"
     "$venv/bin/pip" install --quiet --no-input --disable-pip-version-check --require-hashes --only-binary :all: --requirement "$requirements"
   fi
   mkdir -p "$link_dir"
@@ -114,7 +114,7 @@ install_typos() {
   local tmp
   tmp=$(mktemp -d)
   fetch "$typos_url" "$typos_sha256" "$tmp/typos.whl" || { rm -rf -- "$tmp"; return 1; }
-  python3 - "$tmp/typos.whl" "typos-$typos_version.data/scripts/typos" "$tmp/typos" <<'EOF'
+  python3 -I - "$tmp/typos.whl" "typos-$typos_version.data/scripts/typos" "$tmp/typos" <<'EOF'
 import shutil, sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as wheel, wheel.open(sys.argv[2]) as source, open(sys.argv[3], "wb") as target:
     shutil.copyfileobj(source, target)
