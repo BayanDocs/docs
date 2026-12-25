@@ -43,6 +43,7 @@ A work package (WP) is a self-contained brief that one agent session can execute
 | [DOCS-002](phase-0/DOCS-002-contributor-onboarding.md) | Contributor onboarding guides | docs | S | Wave-1 scaffolds | 4 | Done |
 | [DESK-003](phase-0/DESK-003-real-engine-boundary-tests.md) | The desktop's tests and sanitizers against the real engine boundary | desktop | M | DESK-002, CORE-007 | 4 | Done |
 | [WEB-003](phase-0/WEB-003-automated-accessibility-rules.md) | Automated accessibility rules (axe) in the end-to-end tests | web | S | WEB-002 | 4 | Done |
+| [CORE-015](phase-0/CORE-015-fuzzing-required-check.md) | Fuzzing as a required check: every pull request and the merge queue, three new targets, a formatted and linted fuzz workspace | core | M | CORE-002, CORE-010, CORE-011, LAB-003, LAB-004 | 4 | Ready |
 | [CORE-013](phase-0/CORE-013-protocol-v1-session-keys-and-vectors.md) | Engine protocol v1, part 1: the session, keys, revisions, accessibility limits and the conformance vectors | core | L | CORE-007, CORE-010 | 5 | Done |
 | [CORE-014](phase-0/CORE-014-protocol-v1-text-input-clipboard-and-a11y.md) | Engine protocol v1, part 2: replacing text, the caret, hit-testing, the clipboard and accessible text | core | L | CORE-013 | 6 | Done |
 | [DESK-004](phase-0/DESK-004-desktop-on-protocol-v1.md) | The desktop on engine protocol v1: sessions, restarts through core, keys, revisions and accessibility limits | desktop | L | CORE-013, DESK-003 | 6 | Done |
