@@ -138,6 +138,11 @@ flowchart LR
   X002 --> X004
   X003 --> X005
   X004 --> X005
+  CORE002 --> CORE015
+  CORE010 --> CORE015
+  CORE011 --> CORE015
+  LAB003 --> CORE015
+  LAB004 --> CORE015
   DESK002 --> DESK003
   CORE007 --> DESK003
   WEB002 --> WEB003
@@ -168,6 +173,7 @@ flowchart LR
   DESK003 --> GATE
   WEB003 --> GATE
   X005 --> GATE
+  CORE015 --> GATE
 ```
 
 **Suggested pace:** run three to five work packages at a time, so that you can review every pull request properly. Wave 1 alone is six independent packages; start with CORE-001, SRV-001 and WEB-001 if you want the fewest moving parts.
