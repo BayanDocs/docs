@@ -96,6 +96,7 @@
     - [CORE-012: The outside world, part 2 — the rest of the standard library, the build environment and exemptions per item](workpackages/phase-0/CORE-012-outside-world-part-2.md)
     - [CORE-013: Engine protocol v1, part 1 — the session, keys, revisions, accessibility limits and the conformance vectors](workpackages/phase-0/CORE-013-protocol-v1-session-keys-and-vectors.md)
     - [CORE-014: Engine protocol v1, part 2 — replacing text, the caret, hit-testing, the clipboard and accessible text](workpackages/phase-0/CORE-014-protocol-v1-text-input-clipboard-and-a11y.md)
+    - [CORE-015: Fuzzing as a required check — every pull request and the merge queue, three new targets, a formatted and linted fuzz workspace](workpackages/phase-0/CORE-015-fuzzing-required-check.md)
     - [DESK-001: Desktop scaffold and CI](workpackages/phase-0/DESK-001-desktop-scaffold.md)
     - [DESK-002: Spike — Qt Quick document canvas, input and accessibility](workpackages/phase-0/DESK-002-spike-qt-canvas.md)
     - [DESK-003: The desktop's tests and sanitizers against the real engine boundary](workpackages/phase-0/DESK-003-real-engine-boundary-tests.md)
