@@ -203,8 +203,8 @@ class SharedFilesCase(unittest.TestCase):
                 status = shared_files.main([] if from_github else ["--clones", str(clones)])
         return status, output.getvalue()
 
-    def assert_same(self) -> None:
-        status, output = self.run_script()
+    def assert_same(self, *, from_github: bool = False) -> None:
+        status, output = self.run_script(from_github=from_github)
         self.assertEqual((status, [line for line in output.splitlines() if line.startswith("- ")]), (0, []), output)
         self.assertEqual(output.splitlines()[-1], "Everything fits scripts/shared-files.toml, the list of the shared files.")
 
@@ -214,8 +214,8 @@ class SharedFilesCase(unittest.TestCase):
         self.assertEqual((status, [line.removeprefix("- ") for line in output.splitlines() if line.startswith("- ")]), (1, list(expected)), output)
         self.assertRegex(output.splitlines()[-1], rf"^Problems: {len(expected)}\. .*developer/docs\.md explains")
 
-    def assert_cannot_compare(self, message: str) -> None:
-        status, output = self.run_script()
+    def assert_cannot_compare(self, message: str, *, from_github: bool = False) -> None:
+        status, output = self.run_script(from_github=from_github)
         self.assertEqual(status, 2, output)
         self.assertIn(message, output)
 
@@ -698,6 +698,11 @@ class ReadingTests(SharedFilesCase):
                 self.stand_in("ls-tree", f"printf '{listing}'; exit 0")
                 self.assert_cannot_compare("cannot read docs: git listed its files in a form that this script does not know")
 
+    def test_fails_when_git_lists_a_path_twice(self) -> None:
+        entry = "100644 blob 1234567890123456789012345678901234567890\\tcommon.txt\\000"
+        self.stand_in("ls-tree", f"printf '{entry}{entry}'; exit 0")
+        self.assert_cannot_compare("cannot read docs: git listed a path twice")
+
     def test_compares_files_whose_names_are_not_utf_8(self) -> None:
         path = "shared/code/caf\udce9.rs"  # Python's way to write the byte E9, an é in Latin-1, which is not valid UTF-8 here
         self.put(path, b"fn three() {}\n", "bayan-core", "bayan-server")
@@ -708,15 +713,22 @@ class ReadingTests(SharedFilesCase):
     def test_tries_again_when_a_download_fails(self) -> None:
         calls = self.folder / "calls"
         self.stand_in("fetch", f'echo >> "{calls}"; if [ "$(wc -l < "{calls}")" -lt 3 ]; then exit 128; fi')
-        self.assert_same()
+        self.assert_same(from_github=True)
         self.assertEqual(len(calls.read_bytes()), 2 + len(NAMES), "two downloads failed, and each repository needs one that does not")
 
     def test_gives_up_when_a_download_fails_three_times(self) -> None:
         calls = self.folder / "calls"
         self.stand_in("fetch", f'echo >> "{calls}"; printf "fatal: a reason\\nand \\377 more\\n" >&2; exit 128')
         with mock.patch.object(shared_files, "time") as time:
-            self.assert_cannot_compare("cannot read docs: git fetch failed with status 128: fatal: a reason and \\ufffd more\n")
+            self.assert_cannot_compare("cannot read docs: git fetch failed with status 128: fatal: a reason and \\ufffd more\n", from_github=True)
         self.assertEqual((len(calls.read_bytes()), time.sleep.call_count), (3, 2))
+
+    def test_tries_a_clone_only_once(self) -> None:
+        calls = self.folder / "calls"
+        self.stand_in("fetch", f'echo >> "{calls}"; exit 128')
+        with mock.patch.object(shared_files, "time") as time:
+            self.assert_cannot_compare("cannot read docs: git fetch failed with status 128: no message")
+        self.assertEqual((len(calls.read_bytes()), time.sleep.call_count), (1, 0))
 
     def test_git_never_waits_for_a_password(self) -> None:
         self.stand_in("fetch", '[ "$GIT_TERMINAL_PROMPT" = 0 ] || exit 128')

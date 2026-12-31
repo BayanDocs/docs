@@ -231,13 +231,13 @@ class Repository:
 
 def fetch(store: Path, name: str, clones: Path | None) -> Repository:
     """Brings a repository's main branch from GitHub into the temporary repository, or what its clone has checked out."""
-    source, branch = (f"https://github.com/BayanDocs/{name}.git", "refs/heads/main") if clones is None else (str(clones / name), "HEAD")
-    for attempt in range(1, TRIES + 1):
+    source, branch, tries = (f"https://github.com/BayanDocs/{name}.git", "refs/heads/main", TRIES) if clones is None else (str(clones / name), "HEAD", 1)
+    for attempt in range(1, tries + 1):
         try:
             git(store, "fetch", "--quiet", "--depth=1", "--no-tags", "--no-recurse-submodules", "--no-auto-maintenance", source, f"+{branch}:refs/compared/{name}")
             break
         except CannotCompare:
-            if attempt == TRIES:
+            if attempt == tries:
                 raise
             time.sleep(PAUSE)
     commit = git(store, "rev-parse", "--verify", f"refs/compared/{name}^{{commit}}").decode().strip()
@@ -250,7 +250,10 @@ def fetch(store: Path, name: str, clones: Path | None) -> Repository:
     entries = [re.fullmatch(rb"(\d{6}) (?:blob|commit) ([0-9a-f]{40})\t(.+)", line, re.DOTALL) for line in lines]
     if rest or None in entries:
         raise CannotCompare("git listed its files in a form that this script does not know")
-    return Repository(name, store, commit, {entry[3].decode("utf-8", "surrogateescape"): File(entry[1].decode(), entry[2].decode()) for entry in entries})
+    files = {entry[3].decode("utf-8", "surrogateescape"): File(entry[1].decode(), entry[2].decode()) for entry in entries}
+    if len(files) != len(entries):
+        raise CannotCompare("git listed a path twice")
+    return Repository(name, store, commit, files)
 
 
 def fetch_all(store: Path, clones: Path | None) -> dict[str, Repository]:
