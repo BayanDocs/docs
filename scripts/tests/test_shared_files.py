@@ -363,6 +363,20 @@ class PlaceTests(SharedFilesCase):
                 self.assert_problems(f".github/named.yml: the copies differ: one version in docs, bayan-core, bayan-desktop and bayan-server; another in bayan-web, from line {line}")
                 self.files["bayan-web"] = made_up_files("bayan-web")
 
+    def test_a_place_may_hold_only_characters_that_show(self) -> None:
+        self.replace(".github/named.yml", b"only bayan-core has this\n", "§ 1 · é\n\nand more\n".encode(), "bayan-core")
+        self.assert_same()
+        for hidden in (b"\r", b"\t", b"\x1b", "\u0085".encode(), "\u00a0".encode(), "\u200b".encode(), "\u2028".encode(), b"\xff"):
+            with self.subTest(hidden=hidden):
+                self.files["bayan-core"] = made_up_files("bayan-core")
+                self.replace(".github/named.yml", b"has this\n", b"has\n" + hidden + b"this\n" + hidden + b"\n", "bayan-core")
+                self.assert_problems('.github/named.yml: line 6 of the copy of bayan-core, in the place "the last part", is not UTF-8 or has a character that does not show')
+        # Wherever a copy has the place.
+        self.list = self.list.replace("^end\\n(extra: (?s:.*))\\Z'''", "^(extra: .*\\n)'''\ntimes = 2")
+        self.files["bayan-core"] = made_up_files("bayan-core")
+        self.replace(".github/named.yml", b"has this\n", b"has this\nextra: \x7f\n", "bayan-core")
+        self.assert_problems('.github/named.yml: line 6 of the copy of bayan-core, in the place "the last part", is not UTF-8 or has a character that does not show')
+
     def test_compares_bytes_that_are_not_text(self) -> None:
         for name in NAMES:
             self.replace(".github/named.yml", b"rule: the same", b"rule: \xff\x00\xfe", name)

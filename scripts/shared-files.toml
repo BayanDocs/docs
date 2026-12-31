@@ -10,7 +10,7 @@
 # [[same.except]] names a place where the copies of the entry above it may differ. Everything outside of these places must be the same.
 #   place: a name for it, which the messages use.
 #   reason: why the copies differ there.
-#   pattern: a regular expression of Python's re module that finds the place. Only what its first group matches is left out of the comparison, so it should match nothing that the reason does not cover. ^ and $ match at the start and the end of every line, and {repository} stands for the name of the repository that has the copy.
+#   pattern: a regular expression of Python's re module that finds the place. Only what its first group matches is left out of the comparison, so it should match nothing that the reason does not cover. What a copy has there must be UTF-8 and may have only characters that show (str.isprintable()), spaces and line feeds. ^ and $ match at the start and the end of every line, and {repository} stands for the name of the repository that has the copy.
 #   repositories: the repositories whose copies have this place, when it is not all of the entry's.
 #   times: how often each of these copies has the place, when it is not once.
 # So that no place outlives its reason, the comparison also fails when a copy has a place less or more often than that, and when the copies would be the same without it.

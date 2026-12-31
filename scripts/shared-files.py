@@ -305,13 +305,28 @@ def line_number(content: bytes, parts: Iterable[tuple[int, int]], index: int) ->
     return content.count(b"\n", 0, offset) + 1
 
 
+def shows(line: bytes) -> bool:
+    """Whether a line is UTF-8 and has only characters that show, by str.isprintable()."""
+    try:
+        return line.decode("utf-8").isprintable()
+    except UnicodeDecodeError:
+        return False
+
+
 def compare_contents(entry: Entry, copies: dict[str, bytes]) -> list[str]:
-    """What is wrong with the copies of one file: they must be the same outside their places, and every place must be there and be needed."""
+    """What is wrong with the copies of one file: they must be the same outside their places, every place must be there and be needed, and what stands there must be text that shows."""
     problems = []
     for name, content in copies.items():
         for place in entry.places:
-            if name in place.repositories and (times := len(place.compiled(name).findall(content))) != place.times:
-                problems.append(f'the copy of {name} has the place "{place.name}" {times} time{"" if times == 1 else "s"}, not {place.times}: the copy or the list is out of date')
+            if name not in place.repositories:
+                continue
+            matches = list(place.compiled(name).finditer(content))
+            if len(matches) != place.times:
+                problems.append(f'the copy of {name} has the place "{place.name}" {len(matches)} time{"" if len(matches) == 1 else "s"}, not {place.times}: the copy or the list is out of date')
+            # The lines of this copy that stand in the place, each with its number.
+            lines = [line for match in matches for line in enumerate((match[1] or b"").split(b"\n"), content.count(b"\n", 0, match.start(1)) + 1)]
+            if hidden := [number for number, line in lines if not shows(line)]:
+                problems.append(f'line {hidden[0]} of the copy of {name}, in the place "{place.name}", is not UTF-8 or has a character that does not show')
     versions = kept_versions(entry.places, copies)
     if entry.places:
         problems += [f"its places leave nothing to compare in the copy of {name}" for kept, names in versions if not kept.strip() for name in names]
