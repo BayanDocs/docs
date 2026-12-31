@@ -44,7 +44,7 @@
 | **OOXML** | Office Open XML (ECMA-376 / ISO/IEC 29500): the standard behind `.docx`, `.xlsx`, `.pptx`. |
 | **OPC** | Open Packaging Conventions: the ZIP-based container format of OOXML files, with parts, content types and relationships. |
 | **OPFS** | Origin Private File System: private, fast storage for a web application inside the browser. |
-| **Orchestrator** | The one long-running agent session that runs the agent workflow for the owner: it starts and directs the implementer and reviewer sessions, decides their questions in the owner's place, and merges reviewed work with the owner's sign-off ([plan/12](12-orchestration.md)). |
+| **Orchestrator** | The chat of the claude.ai project that runs the agent workflow for the owner: it starts and directs the implementers and reviewers, each in a thread of its own, decides their questions in the owner's place, and has reviewed work merged with the owner's sign-off ([plan/12](12-orchestration.md)). |
 | **PDF/A, PDF/UA, PDF/X** | PDF standards for archiving, accessibility and print exchange respectively. |
 | **Peritext** | A CRDT algorithm for rich-text formatting that merges concurrent formatting the way users expect. |
 | **Probe document** | A small generated document designed to isolate one Word behavior in the Fidelity Lab. |
@@ -54,6 +54,7 @@
 | **Shell** | The desktop or web application around the engine: windows, menus, input, display, platform integration. |
 | **Spike** | A time-boxed experiment that answers a technical question before the project commits to an approach. |
 | **Story** | A separate flow of text in a document: main body, each header, footer, footnote, comment, text box, table cell. |
+| **Thread** | An agent session that the orchestrator starts in the claude.ai project for one task, with its own container and its own clones of the repositories ([plan/12](12-orchestration.md)). |
 | **Tier A/B/C/D** | The four levels of the Fidelity Contract: determinism, lossless round-trip, measured Word fidelity, reverse fidelity. |
 | **Twip** | 1/20 of a point (1/1,440 inch); the main length unit in WordprocessingML. |
 | **UI manifest** | The single definition of commands, ribbon, menus, shortcuts, dialogs and strings from which both shells build their interfaces. |

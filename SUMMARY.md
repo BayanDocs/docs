@@ -24,7 +24,7 @@
 - [09 — Owner Checklist: Things Only You Can Do](plan/09-owner-checklist.md)
 - [10 — Learning Path for the Owner](plan/10-learning-path.md)
 - [11 — Glossary](plan/11-glossary.md)
-- [12 — Orchestration: One Session Runs the Workflow](plan/12-orchestration.md)
+- [12 — Orchestration: One Chat Runs the Workflow](plan/12-orchestration.md)
 - [Architecture Review — 2026-10-27](plan/reviews/2026-10-27.md)
 - [Architecture Review — 2026-11-20](plan/reviews/2026-11-20.md)
 

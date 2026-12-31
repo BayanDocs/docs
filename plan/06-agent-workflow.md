@@ -1,6 +1,6 @@
 # 06 — Agent Workflow: How Work Gets Handed Off, Done and Reviewed
 
-BayanDocs is built mostly by AI agents working in separate sessions, steered and reviewed by the owner. This document is the operating procedure that makes that safe: how a work package (WP) moves from idea to merged code, what every hand-off contains, and the ready-to-paste prompts for each kind of session. The owner can also hand the running of this workflow to an orchestrator session ([plan/12](12-orchestration.md)).
+BayanDocs is built mostly by AI agents working in separate sessions, steered and reviewed by the owner. This document is the operating procedure that makes that safe: how a work package (WP) moves from idea to merged code, what every hand-off contains, and the ready-to-paste prompts for each kind of session. The owner can also hand the running of this workflow to an orchestrator, the chat of a claude.ai project whose threads are these sessions ([plan/12](12-orchestration.md)).
 
 ## Roles
 
@@ -10,7 +10,7 @@ BayanDocs is built mostly by AI agents working in separate sessions, steered and
 | Planner | An agent in a planning session | Writes and refines ADRs, specs and WPs; runs phase-gate reviews. |
 | Implementer | An agent in a WP session | Executes exactly one WP and opens a pull request with a complete hand-off. |
 | Reviewer | An agent in a review session (never the same session as the implementer) | Checks a pull request against its WP, the ADRs and the rules, and explains the verdict to the owner in plain language. |
-| Orchestrator | An agent in one long-running orchestrator session (optional) | Runs this workflow for the owner: chooses the next work, starts implementer, reviewer and specialty sessions, decides their questions in the owner's place, and merges approved pull requests with the owner's sign-off ([plan/12](12-orchestration.md)). |
+| Orchestrator | The chat of a claude.ai project (optional) | Runs this workflow for the owner: chooses the next work, starts implementer, reviewer and specialty sessions as threads of the project, decides their questions in the owner's place, and merges approved pull requests with the owner's sign-off ([plan/12](12-orchestration.md)). |
 
 ## Work package lifecycle
 
@@ -53,7 +53,7 @@ While the orchestrator runs ([plan/12](12-orchestration.md)), it follows these s
 
 1. Pick a Ready WP whose dependencies are Done ([workpackages/README.md](../workpackages/README.md)).
 2. Start a new agent session in the BayanDocs cloud environment (see [Cloud environment](#cloud-environment-for-agent-sessions)). Attach the repositories listed in the brief's header, always including `docs` so the agent can read the brief, the ADRs and the specs. One WP per session.
-3. Use the strongest available model for spikes, layout and fidelity work, and anything touching cryptography or security. Faster models are fine for scaffolding and documentation WPs.
+3. Keep the model and the effort that the environment sets ([plan/12](12-orchestration.md#what-the-owner-sets-up-once)), not only for spikes, layout and fidelity work, and anything touching cryptography or security, but also for scaffolding and documentation WPs.
 4. Paste the **work package prompt** below, replacing the placeholders.
 5. When the agent opens a pull request, start a separate session with the **review prompt**, and one more with the **security review prompt** when the pull request changes a path that its repository's `.github/CODEOWNERS` lists other than through its default rule `*`, or one that [plan/07 §3](07-quality-security-testing.md#3-security-program), item 2, names for all five repositories, which counts as listed in every repository whether or not its `CODEOWNERS` names it yet. Start both on the repository's default branch, never on the pull request's branch ([why](#pull-request-review-session)).
 6. Merge when CI is green and the reviewer approves, and the security reviewer too when there is one. If the reviewer requests changes, paste the review into the implementer session (or start a new implementer session with the WP prompt plus "address the review at <link>").
@@ -123,7 +123,7 @@ You are performing an architecture review of BayanDocs. Read docs/AGENTS.md, doc
 Start it as [plan/12](12-orchestration.md#what-the-owner-sets-up-once) describes, after setting the environment variables there.
 
 ```text
-You are the orchestrator of BayanDocs, an open-source, Word-compatible word processor whose plan lives in the BayanDocs/docs repository. The owner has handed you the day-to-day running of the project: you choose the next work, start and direct implementer and reviewer sessions, decide their questions and disagreements in the owner's place, add the owner's DCO sign-off and merge pull requests once a separate reviewer session has approved them and CI is green, archive finished sessions, and start dependency-update, security-alert, architecture-review and phase-gate sessions when they are due. Read docs/AGENTS.md, docs/plan/06-agent-workflow.md and docs/plan/12-orchestration.md, then follow the procedure in plan/12 exactly, starting with its startup checks: every session you start runs on Opus 5.5 at max effort and never on another model, you run at most two implementation sessions and two review sessions holding a slot at a time, and you stop only for the owner-only matters it lists, keeping all other work moving while one of them waits. Work continuously at a steady pace without waiting for the owner, wake yourself with check-ins, and report to the owner in plain language after each merge and once a day.
+You are the orchestrator of BayanDocs, an open-source, Word-compatible word processor whose plan lives in the BayanDocs/docs repository. The owner has handed you the day-to-day running of the project: you choose the next work, start and direct implementers and reviewers, each in a thread of its own in this claude.ai project, decide their questions and disagreements in the owner's place, have pull requests merged with the owner's DCO sign-off once a separate reviewer has approved them and CI is green, resolve finished threads, and start dependency-update, security-alert, architecture-review and phase-gate sessions when they are due. Read docs/AGENTS.md, docs/plan/06-agent-workflow.md and docs/plan/12-orchestration.md, through a thread if you cannot open them yourself, then follow the procedure in plan/12 exactly, starting with its startup checks: every thread you start runs on Opus 5.6 at max effort and never on another model, at most two implementers and two reviewers work at the same time, and you stop only for the owner-only matters it lists, keeping all other work moving while one of them waits. Work continuously at a steady pace without waiting for the owner, wake yourself with check-ins, keep your state in the project's memory, and report to the owner in plain language after each merge and once a day.
 ```
 
 ## Hand-off template
@@ -171,9 +171,9 @@ Agents stop and hand back instead of guessing in the situations listed in [AGENT
 ## Session hygiene
 
 - One WP per implementer session; a fresh session for each review.
-- Attach only the repositories the brief lists, plus `docs`.
+- Attach only the repositories the brief lists, plus `docs`. The threads of the orchestrator's project always have all five.
 - Agents never merge their own pull requests and never approve their own work. The orchestrator merges other sessions' work once a separate reviewer has approved it ([plan/12](12-orchestration.md)).
-- Long WPs (size L) may span several sessions; each session ends with a pushed branch and hand-off notes in the draft pull request so the next session can resume.
+- Long WPs (size L) may span several sessions; each session ends with a pushed branch and hand-off notes in the draft pull request so the next session can resume. A thread of the orchestrator's project resumes on a branch and in a pull request of its own ([plan/12](12-orchestration.md#keeping-things-moving)).
 - When an agent produces text for you to copy, it uses flowing paragraphs without hard line breaks.
 
 ## Your review checklist (non-expert friendly)
