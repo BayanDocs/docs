@@ -746,11 +746,17 @@ class RealListTests(unittest.TestCase):
                 with self.subTest(line=line, at_the_end=changed.endswith(line + b"\n")):
                     self.assertEqual(self.compare(self.CODEOWNERS, {"docs": docs, "bayan-web": changed}) == [], fits)
 
-    def test_code_scanning_may_differ_only_where_the_reasons_say(self) -> None:
+    def code_scanning(self) -> tuple[bytes, bytes, dict[str, list[bytes]]]:
+        """This repository's own copy of codeql.yml, the same without the file that only this repository leaves out, and the jobs that the other copies have at the end, in a short form."""
         docs, not_scanned = (ROOT / self.CODEQL).read_bytes(), b"          config: |\n            paths-ignore:\n              - site/mermaid/mermaid.min.js\n"
-        languages, jobs = b"language: [actions, python, javascript-typescript]\n", b"\n  # What it needs.\n  rust-analysis:\n    runs-on: ubuntu-24.04\n"
-        self.assertEqual((docs.count(not_scanned), docs.count(languages)), (1, 2))
-        shared = docs.replace(not_scanned, b"")
+        self.assertEqual(docs.count(not_scanned), 1)
+        rust, cpp = ([b"\n  # What it is for.\n  %s:\n    runs-on: ubuntu-24.04\n\n    # Why.\n    steps: []\n" % job for job in jobs] for jobs in ((b"rust-analysis", b"rust"), (b"ubuntu-packages", b"cpp-analysis", b"cpp")))
+        return docs, docs.replace(not_scanned, b""), {"bayan-core": rust, "bayan-desktop": cpp, "bayan-server": rust}
+
+    def test_code_scanning_may_differ_only_where_the_reasons_say(self) -> None:
+        docs, shared, own = self.code_scanning()
+        languages, jobs = b"language: [actions, python, javascript-typescript]\n", b"".join(own["bayan-core"])
+        self.assertEqual(docs.count(languages), 2)
         for name, changed, fits in (
             ("bayan-core", shared + jobs, True),
             ("bayan-core", shared.replace(languages, b"language: [actions]\n") + jobs, True),
@@ -759,10 +765,30 @@ class RealListTests(unittest.TestCase):
             ("bayan-core", shared + b"          more: input\n" + jobs, False),
             ("bayan-core", shared + b"\n      - run: another step\n" + jobs, False),
             ("bayan-core", shared + b"\n  # Why.\n      - run: another step\n" + jobs, False),
-            ("docs", docs.replace(not_scanned, not_scanned + b"              - scripts/\n"), False),
+            ("docs", docs.replace(b"              - site/mermaid/mermaid.min.js\n", b"              - site/mermaid/mermaid.min.js\n              - scripts/\n"), False),
         ):
             with self.subTest(changed=changed[-120:]):
                 self.assertEqual(self.compare(self.CODEQL, {"docs": docs, "bayan-core": shared + jobs, name: changed}) == [], fits)
+
+    def test_code_scanning_has_only_the_named_jobs_beside_the_shared_ones(self) -> None:
+        docs, shared, own = self.code_scanning()
+
+        def fits(name: str, jobs: list[bytes]) -> bool:
+            return self.compare(self.CODEQL, {"docs": docs, name: shared + b"".join(jobs)}) == []
+
+        for name, jobs in own.items():
+            self.assertTrue(fits(name, jobs), name)
+            self.assertFalse(fits("bayan-web", jobs), "the list names no job of bayan-web's own")
+            for index, job in enumerate(jobs):
+                with self.subTest(name=name, job=job):
+                    self.assertFalse(fits(name, [*jobs[:index], *jobs[index + 1 :]]), "a named job is missing")
+                    self.assertFalse(fits(name, [*jobs[:index], job, *jobs[index:]]), "a named job is there twice")
+            for index in range(len(jobs) + 1):
+                for another in (b"\n  another:\n    runs-on: ubuntu-24.04\n", b"  another: {runs-on: ubuntu-24.04}\n", b"   another:\n    runs-on: ubuntu-24.04\n", b"another:\n    runs-on: ubuntu-24.04\n"):
+                    with self.subTest(name=name, index=index, another=another):
+                        self.assertFalse(fits(name, [*jobs[:index], another, *jobs[index:]]))
+        self.assertFalse(fits("bayan-server", own["bayan-desktop"]))
+        self.assertFalse(fits("bayan-desktop", own["bayan-server"]))
 
 
 if __name__ == "__main__":

@@ -66,10 +66,16 @@ repositories = ["docs"]
 pattern = '''^          dependency-caching: false\n(          config: \|\n            paths-ignore:\n              - site/mermaid/mermaid\.min\.js\n)'''
 
 [[same.except]]
-place = "the jobs for Rust and C++"
-reason = "These languages need a toolchain or a build, so they have jobs of their own at the end of the file, with the setup steps of the repository's other workflows."
-repositories = ["bayan-core", "bayan-desktop", "bayan-server"]
-pattern = '''^          sarif_file: \$\{\{ runner\.temp \}\}/codeql-sarif/upload\.sarif\n          category: /language:\$\{\{ matrix\.language \}\}\n(\n(?:  #.*\n)*  [a-z-]+:\n(?:\n|  .*\n)+)\Z'''
+place = "the jobs for Rust"
+reason = "Rust needs a toolchain, so its analysis and its upload are jobs of their own at the end of the file, with the setup steps of the repository's other workflows."
+repositories = ["bayan-core", "bayan-server"]
+pattern = '''^          sarif_file: \$\{\{ runner\.temp \}\}/codeql-sarif/upload\.sarif\n          category: /language:\$\{\{ matrix\.language \}\}\n(\n(?:  #.*\n)*  rust-analysis:\n(?:(?:    .*)?\n)+(?:  #.*\n)*  rust:\n(?:(?:    .*)?\n)+)\Z'''
+
+[[same.except]]
+place = "the jobs for C++"
+reason = "C++ needs a build with packages from Ubuntu, so the download of these packages, the analysis and its upload are jobs of their own at the end of the file, with the setup steps of the repository's other workflows."
+repositories = ["bayan-desktop"]
+pattern = '''^          sarif_file: \$\{\{ runner\.temp \}\}/codeql-sarif/upload\.sarif\n          category: /language:\$\{\{ matrix\.language \}\}\n(\n(?:  #.*\n)*  ubuntu-packages:\n(?:(?:    .*)?\n)+(?:  #.*\n)*  cpp-analysis:\n(?:(?:    .*)?\n)+(?:  #.*\n)*  cpp:\n(?:(?:    .*)?\n)+)\Z'''
 
 [[same]]
 paths = [".github/CODEOWNERS"]
