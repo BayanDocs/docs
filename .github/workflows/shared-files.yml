@@ -1,0 +1,32 @@
+# Compares the files that the BayanDocs repositories share, every night and when someone starts it by hand (findings L10 of the architecture review of 2026-10-27 and M13 of the one of 2026-11-20): scripts/shared-files.py reads the main branches of all five and fails when their copies do not fit the list in scripts/shared-files.toml.
+# It is not a required check and does not run on pull requests, because a change of a shared file takes one pull request in each repository: from the first of these merges to the last, the copies differ. Start it by hand after the last one; developer/docs.md explains how to change a shared file.
+# It only reads and compares, and runs nothing from the other repositories. Conventions as in verify.yml.
+name: Shared files
+
+on:
+  schedule:
+    - cron: "13 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: shared-files-${{ github.ref }}
+  # Every run finishes and says what it found; a newer one waits for it.
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    name: Compare the shared files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # check out this repository; the script reads all five from their public addresses, without a token
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare the main branches of the five repositories
+        run: python3 -I scripts/shared-files.py

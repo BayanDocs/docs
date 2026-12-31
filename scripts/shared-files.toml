@@ -1,0 +1,213 @@
+# SPDX-FileCopyrightText: 2026 BayanDocs contributors
+# SPDX-License-Identifier: MIT-0
+#
+# The files that several BayanDocs repositories share. Every night, scripts/shared-files.py compares the main branches of all five by this list. developer/docs.md explains how to change a shared file or this list.
+#
+# [[same]] names files that must be the same in some repositories, byte for byte and with the same file mode.
+#   paths: from the root folder of the repository. A path that ends in a slash is a folder with everything in it.
+#   repositories: a list of names, or "all" for all five.
+#   reason: why the copies must be the same.
+# [[same.except]] names a place where the copies of the entry above it may differ. Everything outside of these places must be the same.
+#   place: a name for it, which the messages use.
+#   reason: why the copies differ there.
+#   pattern: a regular expression of Python's re module that finds the place. Only what its first group matches is left out of the comparison. ^ and $ match at the start and the end of every line, and {repository} stands for the name of the repository that has the copy.
+#   repositories: the repositories whose copies have this place, when it is not all of the entry's.
+#   times: how often each of these copies has the place, when it is not once.
+# So that no place outlives its reason, the comparison also fails when a copy has a place less or more often than that, and when the copies would be the same without it.
+# [[own]] names files in .github/ or in the root folder that two or more repositories have, each with its own content.
+#   paths, reason: as above. A file that only some repositories share, and the others have with their own content, is named under [[same]] for the first and here for the others.
+# [headers] names the file in which bayan-web defines the security headers and the one in which bayan-server has its copy.
+#
+# The comparison also fails for a file in .github/ or in the root folder that two or more repositories have and that is not named here, and for a copy of a shared file in a repository that its entry does not name.
+
+[[same]]
+paths = [
+  ".editorconfig",
+  ".gitattributes",
+  ".github/dco/",
+  ".github/reuse/",
+  ".github/scorecard/",
+  ".github/supply-chain/",
+  ".github/workflow-lint/",
+  ".github/workflows/dco.yml",
+  ".github/workflows/reuse.yml",
+  ".github/workflows/scorecard.yml",
+  ".github/workflows/supply-chain.yml",
+  ".github/workflows/workflow-lint.yml",
+]
+repositories = "all"
+reason = "Every repository checks its pull requests and its files by the same rules (AGENTS.md, section 6)."
+
+[[same]]
+paths = [".github/workflows/codeql.yml"]
+repositories = "all"
+reason = "Every repository scans its code in the same way. AGENTS.md, section 6, names what may differ."
+
+[[same.except]]
+place = "the comment about the languages"
+reason = "Each repository has other languages."
+pattern = '''^(# Languages: .*\n(?:# .*\n)*?)# Each language has two jobs, '''
+
+[[same.except]]
+place = "the list of languages"
+reason = "Each repository has other languages. The list is in both jobs, in bayan-core once with a comment above it."
+times = 2
+pattern = '''^((?:        # .*\n)?        language: \[.*\]\n)'''
+
+[[same.except]]
+place = "the outputs for each language"
+reason = "The analysis job has these two outputs for each language."
+pattern = '''^((?:      ([a-z-]+)-artifact-id: \$\{\{ matrix\.language == '\2' && steps\.upload\.outputs\.artifact-id \|\| '' \}\}\n      \2-sha256: \$\{\{ matrix\.language == '\2' && steps\.sarif\.outputs\.sha256 \|\| '' \}\}\n)+)'''
+
+[[same.except]]
+place = "the files that are not scanned"
+reason = "This repository leaves out the Mermaid script of the website, which is not its own code."
+repositories = ["docs"]
+pattern = '''^          dependency-caching: false\n(          config: \|\n            paths-ignore:\n(?:              - .*\n)+)'''
+
+[[same.except]]
+place = "the jobs for Rust and C++"
+reason = "These languages need a toolchain or a build, so they have jobs of their own at the end of the file, with the setup steps of the repository's other workflows."
+repositories = ["bayan-core", "bayan-desktop", "bayan-server"]
+pattern = '''^          sarif_file: \$\{\{ runner\.temp \}\}/codeql-sarif/upload\.sarif\n          category: /language:\$\{\{ matrix\.language \}\}\n((?:\n|  .*\n)+)\Z'''
+
+[[same]]
+paths = [".github/CODEOWNERS"]
+repositories = "all"
+reason = "The files that CI and the agents load in every repository need the same security review everywhere."
+
+[[same.except]]
+place = "a half-sentence about symbolic links"
+reason = "bayan-web's copy lacks it by mistake. This exception is temporary: remove it, with its test in scripts/tests/test_shared_files.py, as soon as the comments above **/.claude and **/CLAUDE.md next change in all five repositories, because bayan-web's copy gets the half-sentence with that change."
+pattern = ''', which Git stores as a file( and through which sessions would read their settings from the folder it points at)?, is listed too \('''
+
+[[same.except]]
+place = "the jobs that hold write permissions"
+reason = "Only this repository deploys a website, so its comment names one job more than the others'."
+repositories = ["docs"]
+pattern = '''; the jobs that hold write permissions( \(the CodeQL upload, Scorecard and the Pages deployment\)) run none of a pull request's code \('''
+
+[[same.except]]
+place = "the jobs that hold write permissions"
+reason = "As above: what the others' comment says there."
+repositories = ["bayan-core", "bayan-desktop", "bayan-server", "bayan-web"]
+pattern = '''; the jobs that hold write permissions(, the uploads of CodeQL and Scorecard,) run none of a pull request's code \('''
+
+[[same.except]]
+place = "bayan-web's entries before SECURITY.md"
+reason = "Each repository has paths of its own that need a security review, and bayan-web names some of them here."
+repositories = ["bayan-web"]
+pattern = '''^\*\*/\.gitattributes @Gabrielc1925\n((?s:.*?))^# Where vulnerability reports go: '''
+
+[[same.except]]
+place = "the entries after SECURITY.md"
+reason = "Each repository has paths of its own that need a security review."
+pattern = '''^/SECURITY\.md @Gabrielc1925\n((?s:.*))\Z'''
+
+[[same]]
+paths = [
+  ".github/ISSUE_TEMPLATE/bug_report.yml",
+  ".github/ISSUE_TEMPLATE/feature_request.yml",
+  ".github/ISSUE_TEMPLATE/work_package.yml",
+  ".github/pull_request_template.md",
+  "CODE_OF_CONDUCT.md",
+]
+repositories = "all"
+reason = "Contributors find the same forms and the same code of conduct in every repository."
+
+[[same]]
+paths = [".github/ISSUE_TEMPLATE/config.yml"]
+repositories = "all"
+reason = "Contributors find the same forms in every repository."
+
+[[same.except]]
+place = "the address of the Security tab"
+reason = "Each repository has its own Security tab, which receives the reports of vulnerabilities."
+pattern = '''^    url: https://github\.com/BayanDocs/({repository})/security$'''
+
+[[same]]
+paths = ["SECURITY.md"]
+repositories = "all"
+reason = "BayanDocs handles reports of vulnerabilities in the same way in every repository."
+
+[[same.except]]
+place = "the address of the Security tab"
+reason = "Each repository has its own Security tab, which receives the reports of vulnerabilities."
+pattern = '''\]\(https://github\.com/BayanDocs/({repository})/security\)'''
+
+[[same.except]]
+place = "the address of this repository's pages"
+reason = "The others need the whole address to link to these pages, while this repository links to its own files."
+repositories = ["bayan-core", "bayan-desktop", "bayan-server", "bayan-web"]
+times = 3
+pattern = '''\]\((https://github\.com/BayanDocs/docs/blob/main/)'''
+
+[[same]]
+paths = ["CLAUDE.md"]
+repositories = "all"
+reason = "Every agent session loads this file by itself, and all it does is import AGENTS.md."
+
+[[same.except]]
+place = "the sentence about AGENTS.md"
+reason = "This repository's AGENTS.md holds the rules for all of BayanDocs."
+repositories = ["docs"]
+pattern = '''^Claude Code reads this file automatically\. (The rules for every agent working on BayanDocs live in `AGENTS\.md`, which is imported below so that there is exactly one source of truth\.)$'''
+
+[[same.except]]
+place = "the sentence about AGENTS.md"
+reason = "The others' AGENTS.md holds the rules for their own repository."
+repositories = ["bayan-core", "bayan-desktop", "bayan-server", "bayan-web"]
+pattern = '''^Claude Code reads this file automatically\. (The instructions for every agent working in this repository live in `AGENTS\.md`, imported below so there is one source of truth\.)$'''
+
+[[same]]
+paths = ["LICENSE", "LICENSES/LicenseRef-BayanDocs-App-Store-Permission.txt"]
+repositories = ["bayan-core", "bayan-desktop", "bayan-web"]
+reason = "The engine and both apps have the same license, the GPL with the BayanDocs App Store Permission (ADR-0003)."
+
+[[same]]
+paths = ["xtask/src/supply_chain/"]
+repositories = ["bayan-core", "bayan-server"]
+reason = "Both repositories check their Rust dependencies with the same code (ADR-0003, amendment of 2026-11-24)."
+
+[[same]]
+paths = ["scripts/ubuntu-packages.sh"]
+repositories = ["bayan-desktop", "bayan-web"]
+reason = "Both repositories install the Ubuntu packages of their CI jobs with the same script (ADR-0017, amendment of 2026-11-05)."
+
+[[same]]
+paths = [".github/workflows/ubuntu-packages.yml"]
+repositories = ["bayan-desktop", "bayan-web"]
+reason = "Both repositories check their list of Ubuntu packages in the same way."
+
+[[same.except]]
+place = "the jobs that install the packages"
+reason = "bayan-desktop installs them in the Linux jobs of two workflows."
+repositories = ["bayan-desktop"]
+pattern = '''^# The (Linux jobs of ci\.yml and codeql\.yml install) exactly the files '''
+
+[[same.except]]
+place = "the jobs that install the packages"
+reason = "bayan-web installs them in one entry of its verify job."
+repositories = ["bayan-web"]
+pattern = '''^# The (Ubuntu entry of ci\.yml's verify job installs) exactly the files '''
+
+[[own]]
+paths = [".gitignore", "AGENTS.md", "CONTRIBUTING.md", "README.md", "REUSE.toml"]
+reason = "They describe one repository: its files, its languages, its verification gate and its licenses. AGENTS.md and CONTRIBUTING.md also repeat rules that hold everywhere, in the words that fit each repository, so nothing compares those."
+
+[[own]]
+paths = ["LICENSE"]
+reason = "This repository and bayan-server have other licenses than the rest (ADR-0003)."
+
+[[own]]
+paths = [".github/workflows/ci.yml", ".github/workflows/verify.yml"]
+reason = "They run the verification gate, which is each repository's own."
+
+[[own]]
+paths = ["Cargo.lock", "Cargo.toml", "clippy.toml", "deny.toml", "rust-toolchain.toml"]
+reason = "bayan-core and bayan-server have different crates, lint rules, advisory exceptions and build targets."
+
+[headers]
+bayan-web = "deploy/nginx/security-headers.conf"
+bayan-server = "crates/bayan-server/src/http/headers.rs"
+reason = "bayan-server serves the web app, so it must send the headers that bayan-web defines (ADR-0014). bayan-web's tests keep this file for nginx equal to config/security-headers.ts."
