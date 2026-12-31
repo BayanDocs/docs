@@ -199,7 +199,7 @@ pattern = '''^# The (Ubuntu entry of ci\.yml's verify job installs) exactly the 
 
 [[own]]
 paths = [".gitignore", "AGENTS.md", "CONTRIBUTING.md", "README.md", "REUSE.toml"]
-reason = "They describe one repository: its files, its languages, its verification gate and its licenses. AGENTS.md and CONTRIBUTING.md also repeat rules that hold everywhere, in the words that fit each repository, so nothing compares those."
+reason = "They describe one repository: its files, its languages, its verification gate and its licenses. Parts of AGENTS.md and CONTRIBUTING.md are still word for word the same in several repositories, such as the workflow conventions and the rules for the Developer Certificate of Origin. Nothing compares these parts, so whoever changes one of them changes it in every repository that has it."
 
 [[own]]
 paths = ["LICENSE"]

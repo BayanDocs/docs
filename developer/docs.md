@@ -35,7 +35,7 @@ CI runs the same script on every pull request, and the checks shared by every re
 
 Some files are the same in several repositories: the CI workflows and checks that all five run, the forms for issues and pull requests, the check of the Rust dependencies in bayan-core and bayan-server, and a few more. The list of them is `scripts/shared-files.toml`. For each file it says which repositories share it, and whether the copies must be identical or may differ in a named place, always with the reason.
 
-Every night, the workflow `.github/workflows/shared-files.yml` compares the `main` branches of the five repositories by this list. It fails when a copy differs, is missing or is one too many, and when two repositories have a file in `.github/` or in the root folder that the list does not name. It also compares the security headers that bayan-server sends with the ones that bayan-web defines.
+Every night, the workflow `.github/workflows/shared-files.yml` compares the `main` branches of the five repositories by this list. It fails when a copy differs, is missing or is one too many, and when two or more repositories have a file in `.github/` or in the root folder that the list does not name. It also compares the security headers that bayan-server sends with the ones that bayan-web defines.
 
 To change a shared file:
 
@@ -49,6 +49,8 @@ To change a shared file:
 
 4. Open one pull request in each repository, and name the others in each of them.
 5. After the last merge, start the workflow by hand (on the docs repository's Actions page: "Shared files", then "Run workflow"). It fails from the first merge to the last, because the `main` branches differ in between; that is why it is not a required check of any pull request.
+
+When the workflow fails at any other time, its log names each path and the repositories that differ: find out which copy is right, and change the others in the same way. "Could not compare" means that GitHub or a repository could not be read, so start the workflow again.
 
 ## Deeper notes
 
