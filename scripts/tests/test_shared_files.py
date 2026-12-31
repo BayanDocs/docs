@@ -131,7 +131,7 @@ def repository(main: tuple, head: tuple | None = None) -> Path:
             continue
         stream = [f"commit refs/heads/{branch}\ncommitter Nobody <nobody@example.invalid> 0 +0000\ndata 0\n".encode()]
         for path, (mode, content) in files:
-            name = b'"%s"' % path.encode().replace(b"\n", b"\\n")
+            name = b'"%s"' % path.encode("utf-8", "surrogateescape").replace(b"\n", b"\\n")
             if mode == SUBMODULE:
                 stream.append(b"M %s %s %s\n" % (mode.encode(), content, name))
             else:
@@ -632,6 +632,13 @@ class ReadingTests(SharedFilesCase):
             with self.subTest(listing=listing):
                 self.stand_in("ls-tree", f"printf '{listing}'; exit 0")
                 self.assert_cannot_compare("cannot read docs: git listed its files in a form that this script does not know")
+
+    def test_compares_files_whose_names_are_not_utf_8(self) -> None:
+        path = "shared/code/caf\udce9.rs"  # Python's way to write the byte E9, an é in Latin-1, which is not valid UTF-8 here
+        self.put(path, b"fn three() {}\n", "bayan-core", "bayan-server")
+        self.assert_same()
+        self.put(path, b"fn four() {}\n", "bayan-server")
+        self.assert_problems("shared/code/caf\\udce9.rs: the copies differ: one version in bayan-core; another in bayan-server, from line 1")
 
     def test_tries_again_when_a_download_fails(self) -> None:
         calls = self.folder / "calls"
