@@ -7,6 +7,8 @@ on:
   schedule:
     - cron: "13 5 * * *"
   workflow_dispatch:
+  push: # temporary, and gone again in the next commit: shows the workflow on a runner before the merge
+    branches: [claude/project-thread-peocrb]
 
 permissions: {}
 
