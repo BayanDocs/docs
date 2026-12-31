@@ -741,7 +741,17 @@ class RealListTests(unittest.TestCase):
         # The last line that matches a path decides who owns it, so an entry with another owner, or with none, could take over a path that all five name.
         docs = (ROOT / self.CODEOWNERS).read_bytes()
         web, vulnerabilities = docs.replace(self.JOBS_HERE, self.JOBS_ELSEWHERE), b"# Where vulnerability reports go: "
-        for line, fits in ((b"# Why.", True), (b"/new/ @Gabrielc1925", True), (b"/.github/", False), (b"/.github/ @somebody-else", False), (b"/.github/ @Gabrielc1925 @somebody-else", False)):
+        for line, fits in (
+            (b"# Why.", True),
+            (b"/new/**/*.rs @Gabrielc1925", True),
+            (b"/.github/", False),
+            (b"/.github/ @somebody-else", False),
+            (b"/.github/ @Gabrielc1925 @somebody-else", False),
+            # A path has only characters of ASCII that show, without #.
+            (b"/new#/ @Gabrielc1925", False),
+            (b"/new\\#/ @Gabrielc1925", False),
+            ("/n\u00e9w/ @Gabrielc1925".encode(), False),
+        ):
             for changed in (web.replace(vulnerabilities, line + b"\n" + vulnerabilities), web + line + b"\n"):
                 with self.subTest(line=line, at_the_end=changed.endswith(line + b"\n")):
                     self.assertEqual(self.compare(self.CODEOWNERS, {"docs": docs, "bayan-web": changed}) == [], fits)

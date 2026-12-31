@@ -103,12 +103,12 @@ pattern = '''; the jobs that hold write permissions(, the uploads of CodeQL and 
 place = "bayan-web's entries before SECURITY.md"
 reason = "Each repository has paths of its own that need a security review, all with the same owner, and bayan-web names some of them here."
 repositories = ["bayan-web"]
-pattern = '''^\*\*/\.gitattributes @Gabrielc1925\n((?:(?:#.*|[^\s#]\S* @Gabrielc1925)\n)*?)# Where vulnerability reports go: '''
+pattern = '''^\*\*/\.gitattributes @Gabrielc1925\n((?:(?:#.*|[!-"$-~]+ @Gabrielc1925)\n)*?)# Where vulnerability reports go: '''
 
 [[same.except]]
 place = "the entries after SECURITY.md"
 reason = "Each repository has paths of its own that need a security review, all with the same owner."
-pattern = '''^/SECURITY\.md @Gabrielc1925\n((?:(?:#.*|[^\s#]\S* @Gabrielc1925)\n)*)\Z'''
+pattern = '''^/SECURITY\.md @Gabrielc1925\n((?:(?:#.*|[!-"$-~]+ @Gabrielc1925)\n)*)\Z'''
 
 [[same]]
 paths = [
