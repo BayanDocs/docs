@@ -482,9 +482,10 @@ class HeaderTests(SharedFilesCase):
         for old, new, reason in (
             (b"SECURITY_HEADERS: ", b"OTHER_HEADERS: ", "it does not declare SECURITY_HEADERS exactly once in the form that this script reads"),
             (b"fn other() {}", RUST[RUST.index(b"pub const SECURITY") :], "it does not declare SECURITY_HEADERS exactly once in the form that this script reads"),
+            (b"SECURITY_HEADERS: [(&str, &str); 2] = [", b"SECURITY_HEADERS: &[(&str, &str)] = &[", "it does not declare SECURITY_HEADERS exactly once in the form that this script reads"),
             (b", POLICY)", b', concat!("a", "b"))', "entry 1 of SECURITY_HEADERS is not a pair of strings"),
-            (b", POLICY)", b", UNKNOWN)", "entry 1 of SECURITY_HEADERS uses UNKNOWN, which is not a string in this file"),
-            (b'"no-referrer",\n    )', b'r"no-referrer",\n    )', "entry 2 of SECURITY_HEADERS is not a pair of strings"),
+            (b"const POLICY: &str", b"static POLICY: &str", "entry 1 of SECURITY_HEADERS uses POLICY, which this file does not declare exactly once as a string"),
+            (b", POLICY)", b", UNKNOWN)", "entry 1 of SECURITY_HEADERS uses UNKNOWN, which this file does not declare exactly once as a string"),
             (b'"no-referrer",\n    )', b'"no-\\u{72}eferrer",\n    )', "entry 2 of SECURITY_HEADERS is not a pair of strings"),
             (b"; 2] = [", b"; 3] = [", "SECURITY_HEADERS says that it has 3 entries, but 2 were read"),
         ):
@@ -492,6 +493,56 @@ class HeaderTests(SharedFilesCase):
             with self.subTest(new=new), self.assertRaises(ValueError) as raised:
                 shared_files.read_rust_headers(RUST.replace(old, new).decode())
             self.assertEqual(str(raised.exception), reason)
+
+    def test_the_server_may_use_only_forms_that_the_script_reads(self) -> None:
+        for old, line, new in (
+            ("fn other", 13, "#[inline]\nfn other"),
+            ("fn other", 13, "# [inline]\nfn other"),
+            ("fn other", 14, "\n#![allow(unused)]\nfn other"),
+            ("fn other", 13, "/* a comment */ fn other"),
+            ("fn other", 13, "/* a comment\n   of two lines */\nfn other"),
+            ("fn other", 13, "macro_rules! other { () => {} }\nfn other"),
+            ('"no-referrer"', 9, 'r"no-referrer"'),
+            ('"no-referrer"', 9, 'r#"no-referrer"#'),
+            ("fn other", 13, 'const BYTES: &[u8] = br"a";\nfn other'),
+            ("fn other", 13, 'const LONG: &str = "a\n    b";\nfn other'),
+            ("fn other", 13, 'const LONG: &str = "a\\\n    b";\nfn other'),
+            ("fn other", 13, "const QUOTE: char = '\"'; // \"\nfn other"),
+            ("fn other", 13, "const QUOTE: char = '\\\"'; // \"\nfn other"),
+        ):
+            with self.subTest(new=new):
+                with self.assertRaises(ValueError) as raised:
+                    shared_files.read_rust_headers(RUST.decode().replace(old, new))
+                self.assertEqual(str(raised.exception), f"line {line} has something that this script does not read: a block comment, an attribute, macro_rules, or a string with a prefix or over several lines")
+        self.replace(self.SERVER, b"fn other", b"#[inline]\nfn other", "bayan-server")
+        self.assert_problems("security headers: cannot read http/headers.rs of bayan-server: line 13 has something that this script does not read: a block comment, an attribute, macro_rules, or a string with a prefix or over several lines")
+
+    def test_the_server_must_declare_the_array_and_its_constants_once(self) -> None:
+        for name, reason in (("SECURITY_HEADERS", "it does not declare SECURITY_HEADERS exactly once in the form that this script reads"), ("POLICY", "entry 1 of SECURITY_HEADERS uses POLICY, which this file does not declare exactly once as a string")):
+            for code in (
+                f'const {name}: &str = "a";\n',
+                f'pub static {name}: &str = "a";\n',
+                f"static mut {name}: u8 = 1;\n",
+                f"fn another() {{\n    const {name}: u8 = 1;\n}}\n",
+                f"const // the name follows\n    {name}: u8 = 1;\n",
+                f"fn another<const {name}: u8>() {{}}\n",
+                f"fn another() -> u8 {{ const {{ const {name}: u8 = 1; {name} }} }}\n",
+            ):
+                for whole in (RUST.decode() + code, code + RUST.decode()):
+                    with self.subTest(whole=whole):
+                        with self.assertRaises(ValueError) as raised:
+                            shared_files.read_rust_headers(whole)
+                        self.assertEqual(str(raised.exception), reason)
+
+    def test_comments_and_strings_of_the_server_are_not_read_as_code(self) -> None:
+        words = "#[inline] /* macro_rules! const POLICY static SECURITY_HEADERS"
+        code = f"""//! {words} "
+// {words} "
+const POLICY_OF_OTHERS: &str = "{words} // \\"";
+fn another() -> &'static str {{ "{words}" }} // {words} "
+"""
+        for whole in (RUST.decode() + code, code + RUST.decode()):
+            self.assertEqual(shared_files.read_rust_headers(whole), shared_files.read_rust_headers(RUST.decode()))
 
     def test_fails_when_a_header_is_there_twice(self) -> None:
         self.put(self.WEB, NGINX + b'add_header referrer-policy "no-referrer" always;\n', "bayan-web")

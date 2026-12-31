@@ -411,9 +411,18 @@ def read_nginx_headers(text: str) -> list[tuple[str, str]]:
 
 
 def read_rust_headers(text: str) -> list[tuple[str, str]]:
-    """The headers of bayan-server's SECURITY_HEADERS, an array of pairs. A value may be the name of a constant of the same file."""
+    """The headers of bayan-server's SECURITY_HEADERS, an array of pairs. A value may be the name of a constant of the same file. The file must declare the array and each of these constants exactly once."""
+    # The code without its line comments and its strings. What would take a closer reading of Rust than this is refused.
+    code = re.sub(r'''//.*|(?<![\w'\\])"(?:[^"\\\n]|\\.)*"''', " ", text)
+    if match := re.search(r'["#]|/\*|macro_rules', code):
+        number = code.count("\n", 0, match.start()) + 1
+        raise ValueError(f"line {number} has something that this script does not read: a block comment, an attribute, macro_rules, or a string with a prefix or over several lines")
+
+    def declared_once(name: str) -> bool:
+        return len(re.findall(rf"(?:const|static|mut)\W+{name}\b", code)) == 1
+
     arrays = re.findall(r"^pub const SECURITY_HEADERS: \[\(&str, &str\); (\d+)\] = \[\n(.*?)^\];$", text, re.MULTILINE | re.DOTALL)
-    if len(arrays) != 1:
+    if len(arrays) != 1 or not declared_once("SECURITY_HEADERS"):
         raise ValueError("it does not declare SECURITY_HEADERS exactly once in the form that this script reads")
     [(length, body)] = arrays
     constants = dict(re.findall(r'^(?:pub )?const ([A-Z0-9_]+): &str = "([^"\\\n]*)";$', text, re.MULTILINE))
@@ -423,8 +432,8 @@ def read_rust_headers(text: str) -> list[tuple[str, str]]:
         match = re.compile(r'\s*\(\s*"([^"\\\n]*)",\s*(?:"([^"\\\n]*)"|([A-Z0-9_]+)),?\s*\),').match(body, position)
         if match is None:
             raise ValueError(f"entry {len(headers) + 1} of SECURITY_HEADERS is not a pair of strings")
-        if match[3] and match[3] not in constants:
-            raise ValueError(f"entry {len(headers) + 1} of SECURITY_HEADERS uses {match[3]}, which is not a string in this file")
+        if match[3] and not (match[3] in constants and declared_once(match[3])):
+            raise ValueError(f"entry {len(headers) + 1} of SECURITY_HEADERS uses {match[3]}, which this file does not declare exactly once as a string")
         headers.append((match[1], constants[match[3]] if match[3] else match[2]))
         position = match.end()
     if len(headers) != int(length):
