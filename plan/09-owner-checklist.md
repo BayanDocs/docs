@@ -15,7 +15,7 @@ Items 3–6a are applied by [scripts/github-settings.py](../scripts/github-setti
 
 - [ ] **3. Protect `main` in each repository** (a ruleset, Settings → Rules → Rulesets): require a pull request before merging (with no approving review while you are the only maintainer, because GitHub does not let anyone approve their own pull request), require the CI checks to pass on a branch that is up to date with `main`, require a linear history, block force pushes and deletions, and allow nobody to bypass the rules. The required checks include `DCO` and `REUSE lint` in every repository (X-001). Squash merging only (Settings → General → Pull Requests), and sign-off required on commits made in the web interface (Settings → General), so GitHub adds your `Signed-off-by:` line when you merge a pull request there. Release tags (`v*`) can never be moved or deleted.
 - [ ] **4. Turn on security alerts only, never update bots** (Settings → Advanced Security), in each repository:
-  - enable **Dependabot alerts** (this also gives malware alerts);
+  - enable **Dependabot alerts** (this also gives malware alerts), and pass each one on to the orchestrator in the project's chat, because GitHub shows them only to you: neither the orchestrator nor its threads can read them;
   - leave **Dependabot security updates** and grouped security updates **disabled**, and never commit a `.github/dependabot.yml`;
   - enable **secret scanning** and **push protection**;
   - enable **private vulnerability reporting**.
