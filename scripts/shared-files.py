@@ -365,18 +365,24 @@ def compare_copies(entry: Entry, path: str, repositories: dict[str, Repository])
     return problems
 
 
+def common_name(path: str) -> str:
+    """The same for all paths that count as one file. GitHub finds some of its files whatever the letter case of their names, and looks for them in .github/ before it looks in the root folder."""
+    name = path.casefold().removeprefix(".github/")
+    return path.casefold() if "/" in name else name
+
+
 def find_unnamed(shared: SharedFiles, repositories: dict[str, Repository]) -> dict[str, list[str]]:
-    """The copies that no entry of same names although it should: each path with the repositories that have it. These are copies of a shared file in other repositories than the list says, and files in .github/ or in the root folder that two or more repositories have. GitHub finds some of its files whatever the letter case of their names, so names that differ only in letter case count as one."""
+    """The copies that no entry of same names although it should: each path with the repositories that have it. These are copies of a shared file in other repositories than the list says, and files in .github/ or in the root folder that two or more repositories have."""
     having: dict[str, set[str]] = {}
     for name, repository in repositories.items():
         for path in repository.files:
-            having.setdefault(path.casefold(), set()).add(name)
+            having.setdefault(common_name(path), set()).add(name)
     unnamed: dict[str, list[str]] = {}
     for name, repository in repositories.items():
         for path in repository.files:
             entries = [entry for entry in shared.same if any(is_named(path, named) for named in entry.paths)]
             in_common_place = "/" not in path or path.startswith(".github/")
-            if not any(name in entry.repositories for entry in entries) and (entries or (in_common_place and len(having[path.casefold()]) > 1)):
+            if not any(name in entry.repositories for entry in entries) and (entries or (in_common_place and len(having[common_name(path)]) > 1)):
                 unnamed.setdefault(path, []).append(name)
     return unnamed
 

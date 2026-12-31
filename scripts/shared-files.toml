@@ -18,7 +18,7 @@
 #   paths, reason: as above. A file that only some repositories share, and the others have with their own content, is named under [[same]] for the first and here for the others.
 # [headers] names the file in which bayan-web defines the security headers and the one in which bayan-server has its copy.
 #
-# The comparison also fails for a file in .github/ or in the root folder that two or more repositories have and that is not named here, and for a copy of a shared file in a repository that its entry does not name.
+# The comparison also fails for a file in .github/ or in the root folder that two or more repositories have and that is not named here, and for a copy of a shared file in a repository that its entry does not name. Names that differ only in letter case count as one file, and so do a file directly in .github/ and the one of its name in the root folder, because GitHub looks for some of its files in both.
 
 [[same]]
 paths = [

@@ -397,7 +397,24 @@ class UnlistedFileTests(SharedFilesCase):
     def test_takes_names_that_differ_only_in_letter_case_for_the_same_file(self) -> None:
         self.put(".github/funding.yml", b"custom: a\n", "docs")
         self.put(".github/FUNDING.yml", b"custom: b\n", "bayan-web")
-        self.assert_problems(".github/funding.yml: the list does not name it for docs, which has it", ".github/FUNDING.yml: the list does not name it for bayan-web, which has it")
+        self.put(".github/ISSUE_TEMPLATE/idea.yml", b"name: a\n", "bayan-core")
+        self.put(".github/issue_template/idea.yml", b"name: b\n", "bayan-server")
+        self.assert_problems(
+            ".github/funding.yml: the list does not name it for docs, which has it",
+            ".github/ISSUE_TEMPLATE/idea.yml: the list does not name it for bayan-core, which has it",
+            ".github/issue_template/idea.yml: the list does not name it for bayan-server, which has it",
+            ".github/FUNDING.yml: the list does not name it for bayan-web, which has it",
+        )
+
+    def test_takes_a_file_in_github_for_the_one_of_this_name_in_the_root_folder(self) -> None:
+        self.put(".github/Common.txt", b"another\n", "bayan-web")
+        self.put("named.yml", b"another\n", "docs")
+        self.assert_problems("named.yml: the list does not name it for docs, which has it", ".github/Common.txt: the list does not name it for bayan-web, which has it")
+
+    def test_a_file_in_a_folder_of_github_is_another_one_than_in_the_folder_of_this_name(self) -> None:
+        self.put(".github/scripts/run.sh", b"one\n", "docs")
+        self.put("scripts/run.sh", b"another\n", "bayan-web")
+        self.assert_same()
 
     def test_a_file_that_only_one_repository_has_needs_no_entry(self) -> None:
         self.put(".github/workflows/new.yml", b"name: New\n", "docs")
