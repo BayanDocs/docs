@@ -48,6 +48,8 @@ REPOSITORIES: Dict[str, List[str]] = {
         # Two jobs of .github/workflows/artifacts.yml, which runs on every pull request and in the merge queue (bayan-core#39): "Same tile everywhere" also fails unless every C SDK job and every Node.js driver job passed (the Node.js drivers wait for the WebAssembly package), so those jobs need no entry of their own; "Miri (bayan-ffi)" is the only run of bayan-ffi's tests under Miri (ADR-0006).
         "Same tile everywhere",
         "Miri (bayan-ffi)",
+        # The only job of .github/workflows/fuzz.yml. It can be required since CORE-015 (bayan-core#74): its workflow runs on every pull request and in the merge queue, without a path filter, and when a change reaches nothing that the fuzz targets build, read or run, the job skips its later steps, never itself, so the check reports a result either way.
+        "Fuzzing",
         "CodeQL (javascript-typescript)",
         "CodeQL (c-cpp)",
         "CodeQL (rust)",
