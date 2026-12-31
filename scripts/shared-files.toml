@@ -10,7 +10,7 @@
 # [[same.except]] names a place where the copies of the entry above it may differ. Everything outside of these places must be the same.
 #   place: a name for it, which the messages use.
 #   reason: why the copies differ there.
-#   pattern: a regular expression of Python's re module that finds the place. Only what its first group matches is left out of the comparison. ^ and $ match at the start and the end of every line, and {repository} stands for the name of the repository that has the copy.
+#   pattern: a regular expression of Python's re module that finds the place. Only what its first group matches is left out of the comparison, so it should match nothing that the reason does not cover. ^ and $ match at the start and the end of every line, and {repository} stands for the name of the repository that has the copy.
 #   repositories: the repositories whose copies have this place, when it is not all of the entry's.
 #   times: how often each of these copies has the place, when it is not once.
 # So that no place outlives its reason, the comparison also fails when a copy has a place less or more often than that, and when the copies would be the same without it.
@@ -52,7 +52,7 @@ pattern = '''^(# Languages: .*\n(?:# .*\n)*?)# Each language has two jobs, '''
 place = "the list of languages"
 reason = "Each repository has other languages. The list is in both jobs, in bayan-core once with a comment above it."
 times = 2
-pattern = '''^((?:        # .*\n)?        language: \[.*\]\n)'''
+pattern = '''^((?:        # .*\n)?        language: \[[a-z, -]+\]\n)'''
 
 [[same.except]]
 place = "the outputs for each language"
@@ -60,16 +60,16 @@ reason = "The analysis job has these two outputs for each language."
 pattern = '''^((?:      ([a-z-]+)-artifact-id: \$\{\{ matrix\.language == '\2' && steps\.upload\.outputs\.artifact-id \|\| '' \}\}\n      \2-sha256: \$\{\{ matrix\.language == '\2' && steps\.sarif\.outputs\.sha256 \|\| '' \}\}\n)+)'''
 
 [[same.except]]
-place = "the files that are not scanned"
+place = "the file that is not scanned"
 reason = "This repository leaves out the Mermaid script of the website, which is not its own code."
 repositories = ["docs"]
-pattern = '''^          dependency-caching: false\n(          config: \|\n            paths-ignore:\n(?:              - .*\n)+)'''
+pattern = '''^          dependency-caching: false\n(          config: \|\n            paths-ignore:\n              - site/mermaid/mermaid\.min\.js\n)'''
 
 [[same.except]]
 place = "the jobs for Rust and C++"
 reason = "These languages need a toolchain or a build, so they have jobs of their own at the end of the file, with the setup steps of the repository's other workflows."
 repositories = ["bayan-core", "bayan-desktop", "bayan-server"]
-pattern = '''^          sarif_file: \$\{\{ runner\.temp \}\}/codeql-sarif/upload\.sarif\n          category: /language:\$\{\{ matrix\.language \}\}\n((?:\n|  .*\n)+)\Z'''
+pattern = '''^          sarif_file: \$\{\{ runner\.temp \}\}/codeql-sarif/upload\.sarif\n          category: /language:\$\{\{ matrix\.language \}\}\n(\n(?:  #.*\n)*  [a-z-]+:\n(?:\n|  .*\n)+)\Z'''
 
 [[same]]
 paths = [".github/CODEOWNERS"]
@@ -95,14 +95,14 @@ pattern = '''; the jobs that hold write permissions(, the uploads of CodeQL and 
 
 [[same.except]]
 place = "bayan-web's entries before SECURITY.md"
-reason = "Each repository has paths of its own that need a security review, and bayan-web names some of them here."
+reason = "Each repository has paths of its own that need a security review, all with the same owner, and bayan-web names some of them here."
 repositories = ["bayan-web"]
-pattern = '''^\*\*/\.gitattributes @Gabrielc1925\n((?s:.*?))^# Where vulnerability reports go: '''
+pattern = '''^\*\*/\.gitattributes @Gabrielc1925\n((?:(?:#.*|[^\s#]\S* @Gabrielc1925)\n)*?)# Where vulnerability reports go: '''
 
 [[same.except]]
 place = "the entries after SECURITY.md"
-reason = "Each repository has paths of its own that need a security review."
-pattern = '''^/SECURITY\.md @Gabrielc1925\n((?s:.*))\Z'''
+reason = "Each repository has paths of its own that need a security review, all with the same owner."
+pattern = '''^/SECURITY\.md @Gabrielc1925\n((?:(?:#.*|[^\s#]\S* @Gabrielc1925)\n)*)\Z'''
 
 [[same]]
 paths = [

@@ -597,11 +597,18 @@ class ReadingTests(SharedFilesCase):
     def test_a_git_that_fails_never_counts_as_a_match(self) -> None:
         # Every copy is the same here, so a script that passed over a failure would say so and exit with 0.
         for command in ("init", "fetch", "rev-parse", "ls-tree", "cat-file"):
-            for way, action in (("fails", "exit 128"), ("is killed", "kill -KILL $$"), ("prints nothing", "exit 0"), ("hangs", "exec sleep 60")):
+            for way, action, message in (
+                ("fails", "exit 128", f"git {command} failed with status 128: no message"),
+                ("is killed", "kill -KILL $$", f"git {command} failed with status -9: no message"),
+                ("prints nothing", "exit 0", "Could not compare the shared files"),
+                ("hangs", "exec sleep 60", r"git [a-z][a-z-]+ did not end within 0\.3 seconds"),  # on a slow computer, another command can reach this limit first
+            ):
                 with self.subTest(command=command, way=way):
                     self.stand_in(command, action)
                     with mock.patch.object(shared_files, "TIMEOUT", 0.3 if way == "hangs" else 60):
-                        self.assertEqual(self.run_script()[0], 2)
+                        status, output = self.run_script()
+                    self.assertEqual(status, 2, output)
+                    self.assertRegex(output, message)
 
     def test_fails_when_git_cannot_be_started(self) -> None:
         self.path = str(self.folder)
@@ -634,9 +641,9 @@ class ReadingTests(SharedFilesCase):
 
     def test_gives_up_when_a_download_fails_three_times(self) -> None:
         calls = self.folder / "calls"
-        self.stand_in("fetch", f'echo >> "{calls}"; printf "fatal: a reason\\nand more\\n" >&2; exit 128')
+        self.stand_in("fetch", f'echo >> "{calls}"; printf "fatal: a reason\\nand \\377 more\\n" >&2; exit 128')
         with mock.patch.object(shared_files, "time") as time:
-            self.assert_cannot_compare("cannot read docs: git fetch failed with status 128: fatal: a reason and more\n")
+            self.assert_cannot_compare("cannot read docs: git fetch failed with status 128: fatal: a reason and \\ufffd more\n")
         self.assertEqual((len(calls.read_bytes()), time.sleep.call_count), (3, 2))
 
     def test_git_never_waits_for_a_password(self) -> None:
@@ -676,7 +683,7 @@ class OutputTests(SharedFilesCase):
 class RealListTests(unittest.TestCase):
     """The real list, as far as this repository alone can check it; the nightly run compares the five."""
 
-    CODEOWNERS = ".github/CODEOWNERS"
+    CODEOWNERS, CODEQL = ".github/CODEOWNERS", ".github/workflows/codeql.yml"
     # Missing from bayan-web's copy, and allowed to be missing until the comments of .github/CODEOWNERS next change in all five repositories. Remove this test together with its place on the list.
     HALF_SENTENCE = b" and through which sessions would read their settings from the folder it points at"
     # The words of the same line that are docs' own, and what the others have there.
@@ -684,6 +691,10 @@ class RealListTests(unittest.TestCase):
 
     def setUp(self) -> None:
         self.shared = shared_files.read_list(shared_files.LIST)
+
+    def compare(self, path: str, copies: dict[str, bytes]) -> list[str]:
+        [entry] = [entry for entry in self.shared.same if path in entry.paths]
+        return shared_files.compare_contents(entry, copies)
 
     def test_compares_every_repository_that_the_settings_baseline_names(self) -> None:
         # So that nobody forgets this comparison when BayanDocs gets another repository.
@@ -702,13 +713,12 @@ class RealListTests(unittest.TestCase):
                         self.assertEqual(shared_files.compare_contents(entry, {"docs": (ROOT / path).read_bytes()}), [])
 
     def test_code_owners_may_lack_only_the_named_half_sentence(self) -> None:
-        [entry] = [entry for entry in self.shared.same if self.CODEOWNERS in entry.paths]
         docs = (ROOT / self.CODEOWNERS).read_bytes()
         self.assertEqual((docs.count(self.HALF_SENTENCE), docs.count(self.JOBS_HERE)), (1, 1))
         web = docs.replace(self.JOBS_HERE, self.JOBS_ELSEWHERE)
 
         def compare(changed: bytes) -> list[str]:
-            return shared_files.compare_contents(entry, {"docs": docs, "bayan-web": changed})
+            return self.compare(self.CODEOWNERS, {"docs": docs, "bayan-web": changed})
 
         self.assertEqual(compare(web), [])
         self.assertEqual(compare(web.replace(self.HALF_SENTENCE, b"")), [])
@@ -719,6 +729,33 @@ class RealListTests(unittest.TestCase):
             for changed in (line[:start] + line[end:], line[:end] + b"x" + line[end:]):
                 self.assertNotEqual(compare(web.replace(line, changed)), [], f"a change of {line[start:end]!r} went unnoticed")
         self.assertNotEqual(compare(web.replace(line + b"\n", b"")), [])
+
+    def test_own_entries_in_code_owners_must_name_the_same_owner(self) -> None:
+        # The last line that matches a path decides who owns it, so an entry with another owner, or with none, could take over a path that all five name.
+        docs = (ROOT / self.CODEOWNERS).read_bytes()
+        web, vulnerabilities = docs.replace(self.JOBS_HERE, self.JOBS_ELSEWHERE), b"# Where vulnerability reports go: "
+        for line, fits in ((b"# Why.", True), (b"/new/ @Gabrielc1925", True), (b"/.github/", False), (b"/.github/ @somebody-else", False), (b"/.github/ @Gabrielc1925 @somebody-else", False)):
+            for changed in (web.replace(vulnerabilities, line + b"\n" + vulnerabilities), web + line + b"\n"):
+                with self.subTest(line=line, at_the_end=changed.endswith(line + b"\n")):
+                    self.assertEqual(self.compare(self.CODEOWNERS, {"docs": docs, "bayan-web": changed}) == [], fits)
+
+    def test_code_scanning_may_differ_only_where_the_reasons_say(self) -> None:
+        docs, not_scanned = (ROOT / self.CODEQL).read_bytes(), b"          config: |\n            paths-ignore:\n              - site/mermaid/mermaid.min.js\n"
+        languages, jobs = b"language: [actions, python, javascript-typescript]\n", b"\n  # What it needs.\n  rust-analysis:\n    runs-on: ubuntu-24.04\n"
+        self.assertEqual((docs.count(not_scanned), docs.count(languages)), (1, 2))
+        shared = docs.replace(not_scanned, b"")
+        for name, changed, fits in (
+            ("bayan-core", shared + jobs, True),
+            ("bayan-core", shared.replace(languages, b"language: [actions]\n") + jobs, True),
+            ("bayan-core", shared.replace(languages, b"language: [actions, *]\n") + jobs, False),
+            # Still in the last job that all five share.
+            ("bayan-core", shared + b"          more: input\n" + jobs, False),
+            ("bayan-core", shared + b"\n      - run: another step\n" + jobs, False),
+            ("bayan-core", shared + b"\n  # Why.\n      - run: another step\n" + jobs, False),
+            ("docs", docs.replace(not_scanned, not_scanned + b"              - scripts/\n"), False),
+        ):
+            with self.subTest(changed=changed[-120:]):
+                self.assertEqual(self.compare(self.CODEQL, {"docs": docs, "bayan-core": shared + jobs, name: changed}) == [], fits)
 
 
 if __name__ == "__main__":

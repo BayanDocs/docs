@@ -189,7 +189,6 @@ def git(store: Path, *arguments: str) -> bytes:
     try:
         result = subprocess.run(
             ["git", f"--git-dir={store}", *arguments],
-            stdin=subprocess.DEVNULL,
             capture_output=True,
             timeout=TIMEOUT,
             env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},  # never wait for a password
