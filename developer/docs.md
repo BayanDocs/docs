@@ -35,7 +35,7 @@ CI runs the same script on every pull request, and the checks shared by every re
 
 Some files are the same in several repositories: the CI workflows and checks that all five run, the forms for issues and pull requests, the check of the Rust dependencies in bayan-core and bayan-server, and a few more. The list of them is `scripts/shared-files.toml`. For each file it says which repositories share it, and whether the copies must be identical or may differ in a named place, always with the reason.
 
-Every night, the workflow `.github/workflows/shared-files.yml` compares the `main` branches of the five repositories by this list. It fails when a copy differs, is missing or is one too many, and when two or more repositories have a file in `.github/` or in the root folder that the list does not name. It also compares the security headers that bayan-server sends with the ones that bayan-web defines.
+Every night, the workflow `.github/workflows/shared-files.yml` compares the `main` branches of the five repositories by this list. It fails when a copy differs, is missing or is one too many, and when two or more repositories have a file in `.github/` or in the root folder that the list does not name (a file directly in `.github/` counts as the one of its name in the root folder). It also compares the security headers that bayan-server sends with the ones that bayan-web defines.
 
 To change a shared file:
 
