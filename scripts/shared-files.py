@@ -420,19 +420,21 @@ def read_nginx_headers(text: str) -> list[tuple[str, str]]:
 
 
 def read_rust_headers(text: str) -> list[tuple[str, str]]:
-    """The headers of bayan-server's SECURITY_HEADERS, an array of pairs. A value may be the name of a constant of the same file. The file must declare the array and each of these constants exactly once."""
-    # The code without its line comments and its strings. What would take a closer reading of Rust than this is refused.
+    """The headers of bayan-server's SECURITY_HEADERS, an array of pairs. A value may be the name of a constant of the same file. The file must declare the array and each of these constants exactly once, at its top level."""
+    # The code without its line comments and its strings. What would take a closer reading of Rust than this is refused. A quotation mark after a letter, a quote or a backslash stays, so that strings with a prefix and characters such as '"' are refused.
     code = re.sub(r'''//.*|(?<![\w'\\])"(?:[^"\\\n]|\\.)*"''', " ", text)
-    if match := re.search(r'["#]|/\*|macro_rules', code):
+    if match := re.search(r'''["#]|'[()[\]{}]'|/\*|macro_rules''', code):
         number = code.count("\n", 0, match.start()) + 1
-        raise ValueError(f"line {number} has something that this script does not read: a block comment, an attribute, macro_rules, or a string with a prefix or over several lines")
+        raise ValueError(f"line {number} has something that this script does not read: a block comment, an attribute, macro_rules, a bracket as a character, or a string with a prefix or over several lines")
 
     def declared_once(name: str) -> bool:
-        return len(re.findall(rf"(?:const|static|mut)\W+{name}\b", code)) == 1
+        """Whether the code declares the name once, at the top level: every bracket in front of the declaration is closed again."""
+        before, *after = re.split(rf"(?:const|static|mut)\W+{name}\b", code)
+        return len(after) == 1 and len(re.findall(r"[(\[{]", before)) == len(re.findall(r"[)\]}]", before))
 
     arrays = re.findall(r"^pub const SECURITY_HEADERS: \[\(&str, &str\); (\d+)\] = \[\n(.*?)^\];$", text, re.MULTILINE | re.DOTALL)
     if len(arrays) != 1 or not declared_once("SECURITY_HEADERS"):
-        raise ValueError("it does not declare SECURITY_HEADERS exactly once in the form that this script reads")
+        raise ValueError("it does not declare SECURITY_HEADERS exactly once, at the top level of the file, in the form that this script reads")
     [(length, body)] = arrays
     constants = dict(re.findall(r'^(?:pub )?const ([A-Z0-9_]+): &str = "([^"\\\n]*)";$', text, re.MULTILINE))
     body = re.sub(r"^\s*//.*\n", "", body, flags=re.MULTILINE)
@@ -442,7 +444,7 @@ def read_rust_headers(text: str) -> list[tuple[str, str]]:
         if match is None:
             raise ValueError(f"entry {len(headers) + 1} of SECURITY_HEADERS is not a pair of strings")
         if match[3] and not (match[3] in constants and declared_once(match[3])):
-            raise ValueError(f"entry {len(headers) + 1} of SECURITY_HEADERS uses {match[3]}, which this file does not declare exactly once as a string")
+            raise ValueError(f"entry {len(headers) + 1} of SECURITY_HEADERS uses {match[3]}, which this file does not declare exactly once, at its top level, as a string")
         headers.append((match[1], constants[match[3]] if match[3] else match[2]))
         position = match.end()
     if len(headers) != int(length):
