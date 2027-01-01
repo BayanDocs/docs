@@ -26,6 +26,9 @@
 /scripts/tests/ @Gabrielc1925
 /lychee.toml @Gabrielc1925
 /typos.toml @Gabrielc1925
+# The nightly comparison of the files that the repositories share, the CI workflows and their checks among them: scripts/shared-files.toml says which copies must be the same and where they may differ, so a change here can leave a copy out of the comparison.
+/scripts/shared-files.py @Gabrielc1925
+/scripts/shared-files.toml @Gabrielc1925
 # The website's code: site/mermaid/ holds the vendored Mermaid script that readers' browsers run, next to the checksums that the gate checks it against, so a pull request can change both together; book.toml can add scripts to every page.
 /site/mermaid/ @Gabrielc1925
 /book.toml @Gabrielc1925
