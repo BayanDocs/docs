@@ -857,6 +857,7 @@ class RealListTests(unittest.TestCase):
             (b"/.github/", False),
             (b"/.github/ @somebody-else", False),
             (b"/.github/ @Gabrielc1925 @somebody-else", False),
+            (b"/.github/ @somebody-else @Gabrielc1925", False),
             # A path has only characters of ASCII that show, without #.
             (b"/new#/ @Gabrielc1925", False),
             (b"/new\\#/ @Gabrielc1925", False),
@@ -903,10 +904,12 @@ class RealListTests(unittest.TestCase):
                 with self.subTest(name=name, job=job):
                     self.assertFalse(fits(name, [*jobs[:index], *jobs[index + 1 :]]), "a named job is missing")
                     self.assertFalse(fits(name, [*jobs[:index], job, *jobs[index:]]), "a named job is there twice")
+                    self.assertFalse(fits(name, [*jobs[:index], b"\n  another: {runs-on: ubuntu-24.04}" + job, *jobs[index + 1 :]]), "another job stands above a named job's comment")
             for index in range(len(jobs) + 1):
                 for another in (b"\n  another:\n    runs-on: ubuntu-24.04\n", b"  another: {runs-on: ubuntu-24.04}\n", b"   another:\n    runs-on: ubuntu-24.04\n", b"another:\n    runs-on: ubuntu-24.04\n"):
                     with self.subTest(name=name, index=index, another=another):
                         self.assertFalse(fits(name, [*jobs[:index], another, *jobs[index:]]))
+                        self.assertFalse(fits(name, [*jobs[:index], another, *jobs[index + 1 :]]), "it takes the place of a named job")
         self.assertFalse(fits("bayan-server", own["bayan-desktop"]))
         self.assertFalse(fits("bayan-desktop", own["bayan-server"]))
 
