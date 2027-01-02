@@ -38,7 +38,7 @@ The architecture reviews add two findings. [M1 of 2026-10-27](../../plan/reviews
 - **Operations the importers and the edit layer need:** creating, changing and removing each entity as one transaction that either happens or leaves nothing behind, and building a whole new document in one go, without undo steps. Word's editing commands themselves belong to `bayan-edit`.
 - **Identifiers (§12)** of 128 random bits from a source that the caller provides, because the engine takes randomness from its host ([ADR-0012](../../adr/0012-engine-boundary.md), decision 5). An identifier that already has an entry is skipped, and only the lowercase spelling is accepted. The seeded generator remains for tests.
 - **The open points of the CORE-004 report** ([§11](https://github.com/BayanDocs/bayan-core/blob/main/spikes/crdt-model/REPORT.md#11-follow-ups), "CORE-101"), except those on speed, which are CORE-132's: each is done, or decided against with a reason in the pull request.
-- **Test support in a crate of its own.** `simulation` and its random numbers, which are not made for security, leave `bayan-model`'s public interface.
+- **Test support in a crate of its own.** `simulation` and its random numbers, which are not made for security, leave `bayan-model`'s public interface. `spikes/crdt-model`, which uses them too, follows.
 - **A fuzz target for the model** (working name `model_normalize`; M14, item 2). Its input describes what a foreign replica writes. CORE-131's helper turns that into a well-formed update, so the target tests the model and not the decoder: it imports the update into a document made by editing, normalizes, and checks the invariants.
 - **The documentation:** the complete interface of `bayan-crdt` and `bayan-model`, which stop calling themselves prototypes, and the specification as v1.
 
@@ -55,13 +55,13 @@ The architecture reviews add two findings. [M1 of 2026-10-27](../../plan/reviews
 - A pull request with the measurements and the stored form; then the model, its tests and its interface, in as many pull requests as make it reviewable.
 - The test-support crate, in its layer and in the crate map of [plan/03](../../plan/03-architecture.md#4-inside-bayan-core).
 - The fuzz target with its harness and its entries in `fuzz/ci.py`.
-- A docs pull request with the specification as v1; §15's change sets and §17 stay marked as open until CORE-132.
+- A docs pull request with the specification as v1; §15's change sets and §17 stay marked as open until CORE-132. It also corrects the sentence in §5 that expects a Word Behavior Note from CORE-101, because that note needs the Word reference machine.
 
 ## Acceptance criteria
 
 - [ ] AC-1 The first pull request compares the candidates on the 500-page document of `crdt-model generate --mode full`, from a full and from a shallow snapshot, natively and in WebAssembly, as medians of at least three runs on one machine, together with today's form measured there: loading and the first read, reading only the first ten pages, memory, the first and later updates of 1,000 operations, updates that cross local edits, one undo step, and the size of the snapshot.
-- [ ] AC-2 The chosen form loads and reads that document within ADR-0008's limits (600 ms natively, 1 s and 300 MB in WebAssembly). For updates and undo the pull request separates the library's own time from the model's: the library's part stays within 50 ms for a 1,000-operation update, except for costs that arise once per opened document, which are named and can be paid before the first update arrives; and undo is not slower than today.
-- [ ] AC-3 One table in `bayan-model`'s documentation lists every kind of story, atom, mark and entity of §3 to §11 with its place in the stored form and its rules. A test goes through the same list: it creates, changes and removes each, and reads it back after saving and loading.
+- [ ] AC-2 The chosen form loads and reads that document within ADR-0008's limits (600 ms natively, 1 s and 300 MB in WebAssembly). For updates and undo the pull request separates the library's own time from the model's. In the document opened from its full snapshot, the library's part stays within 50 ms for a 1,000-operation update, except for costs that arise once per opened document, which are named and can be paid before the first update arrives. For the shallow snapshot, for which ADR-0008 sets no limit of its own, the figures are reported. Undo is not slower than today.
+- [ ] AC-3 One table in `bayan-model`'s documentation lists every kind of story, atom, mark and entity of §3 to §11 with its place in the stored form and its rules. A test goes through the same list: it creates, changes and removes each, and reads it back after saving and loading. For each entity with more than one property, two replicas also change different ones at the same time, and both changes are there after the merge.
 - [ ] AC-4 Preserved fragments come back byte for byte after saving, loading, merging and undo.
 - [ ] AC-5 After edits of two replicas have been merged, every paragraph, table and part that someone changed counts as changed, and none that no one touched does; tests cover both for local and for imported edits.
 - [ ] AC-6 Each invariant and each normalization rule has a test of its own. Normalization is deterministic and idempotent and always gives a model that satisfies the invariants: shown on 100,000 randomly broken documents and in 1,000 runs of three replicas with 10,000 operations each that include every new entity, in the session, and in a shorter run in the gate. Crafted documents that nest or repeat entities do not make its time grow faster than their size.
@@ -73,7 +73,7 @@ The architecture reviews add two findings. [M1 of 2026-10-27](../../plan/reviews
 
 ## Verification
 
-`cargo xtask verify`; `crdt-model bench` as the CORE-004 report describes it (§12); the long randomized runs in a release build; the fuzz target for 30 minutes with `python3 -I fuzz/ci.py run model_normalize --seconds 1800 --seeds fuzz/seeds`; `scripts/verify.sh` in docs.
+`cargo xtask verify`; `crdt-model bench` as the CORE-004 report describes it (§12); the long randomized runs in a release build (with today's model about five hours on four processors; they can be split by seed); the fuzz target for 30 minutes, once the targets are built and the seeds written as `fuzz/README.md` shows, with `python3 -I fuzz/ci.py run model_normalize --seconds 1800 --seeds fuzz/seeds`; `scripts/verify.sh` in docs.
 
 ## Notes and pitfalls
 
@@ -86,7 +86,7 @@ Today's figures, measured on 2 January 2027 with `crdt-model bench` on bayan-cor
 | Memory after loading and reading | 300 MB in WebAssembly | 178 MB | 175 MB | 139 MB | 132 MB |
 | First update of 1,000 operations after opening | 50 ms | 52 ms | 43 ms | 57 ms | 60 ms |
 | Later updates of 1,000 operations | 50 ms | 7 ms | 7 ms | 11 ms | 10 ms |
-| 1,000 operations that cross the receiver's own edits | 50 ms | 91 ms | 506 ms | 177 ms | 771 ms |
+| 1,000 operations that cross 50 edits of the receiver's own (CORE-132's AC-4 asks for 1,000) | 50 ms | 91 ms | 506 ms | 177 ms | 771 ms |
 | One remote keystroke that crosses a local one | | 0.1 ms | 179 ms | 0.2 ms | 234 ms |
 | One undo step | | 13 ms | 69 ms | 18 ms | 87 ms |
 
