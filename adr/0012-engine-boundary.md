@@ -44,6 +44,10 @@ Decided by the owner on 2026-10-08 during CORE-004 ([BayanDocs/bayan-core pull r
 
 **Note of 2026-11-04.** The check exists since FU-4 ([BayanDocs/bayan-core pull request 39](https://github.com/BayanDocs/bayan-core/pull/39)): `cargo xtask wasm-package`, which bayan-core's artifacts workflow runs for every pull request and in the merge queue, fails on any import of the engine's WebAssembly module that `WASM_IMPORTS` in bayan-core's `xtask/src/artifacts.rs` does not list with what it does and why the engine needs it, and on any listed import that the module no longer has. Today the module imports three functions of wasm-bindgen's glue, none of which reaches the outside world. The work package that first links bayan-crdt into bayan-engine and bayan-wasm therefore only adds the imports of Loro's two accepted calls, its randomness and its clock, to `WASM_IMPORTS`, each with its reason; any other import still fails the check.
 
+## Note 2027-01-02: how a host stops a request
+
+**Status: Proposed**, together with [ADR-0006's amendment of the same day](0006-rust-core-and-memory-safety.md#amendment-2027-01-02-a-work-budget-for-every-parser-and-a-way-to-stop-it), which holds the decision and its reasons. A host's signal to stop a request cannot be one of decision 1's messages, because the engine reads no message while it works on another. It becomes a new function of the C interface (decision 3) and, on the web, a new import of the WebAssembly module, which reads a small cell of memory that the page shares with the worker (decision 5). That amendment accepts the import.
+
 ## Revisit when
 
 Profiling shows JSON encoding or decoding above 1 ms per frame on a hot path; then switch the encoding to CBOR (supported natively by Qt and by Rust's serde ecosystem) without changing message shapes.
