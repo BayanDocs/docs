@@ -53,11 +53,20 @@ A work package (WP) is a self-contained brief that one agent session can execute
 
 ## Phase 1 — Faithful Viewer (drafts)
 
-Draft briefs, grouped by stream, to be split into individual Ready briefs at the Phase-0 gate:
+Four work packages are Ready before the Phase-0 gate, because the work that could change them is Done and they need nothing from the Word reference machine. The gate may still change them.
+
+| ID | Title | Repo | Size | Depends on | Status |
+|---|---|---|---|---|---|
+| [CORE-131](phase-1/CORE-131-safe-import-of-other-peoples-changes.md) | Safe import of other people's changes: one guard for every way into the CRDT adapter | core | M | CORE-004, CORE-010, CORE-015 | Ready |
+| [CORE-101](phase-1/CORE-101-document-model-v1-stored-form.md) | Document model v1, part 1: every entity, the stored form and normalization | core + docs | L | CORE-004, CORE-131 | Ready |
+| [CORE-132](phase-1/CORE-132-document-model-v1-changes-and-speed.md) | Document model v1, part 2: change sets, derived views, and fast updates and undo | core + docs | L | CORE-101 | Ready |
+| [SRV-106](phase-1/SRV-106-postgresql-tls-and-request-limits.md) | TLS to PostgreSQL, and request limits, before the first accounts | server + docs | M | SRV-001, SRV-003 | Ready |
+
+The others are draft briefs, grouped by stream, to be split into individual Ready briefs at the Phase-0 gate:
 
 | File | Work packages |
 |---|---|
-| [phase-1/core.md](phase-1/core.md) | CORE-101 … CORE-130 |
+| [phase-1/core.md](phase-1/core.md) | CORE-102 … CORE-130 |
 | [phase-1/lab.md](phase-1/lab.md) | LAB-101 … LAB-109 |
 | [phase-1/desktop.md](phase-1/desktop.md) | DESK-101 … DESK-104 |
 | [phase-1/web.md](phase-1/web.md) | WEB-101 … WEB-103 |

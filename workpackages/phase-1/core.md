@@ -1,17 +1,19 @@
 # Phase 1 — Faithful Viewer: core work packages (drafts)
 
-**Status: Draft.** These are scoped and ordered but will be refined into individual Ready briefs (using [TEMPLATE.md](../TEMPLATE.md)) at the Phase-0 gate, because the spikes (CORE-003, CORE-004, LAB-005, DESK-002, WEB-002, SRV-002) may change them. All are in bayan-core; attach bayan-core and docs.
+**Status: Draft**, except CORE-131, CORE-101 and CORE-132, which are Ready and have [briefs of their own](#core-101--document-model-v1). The drafts are scoped and ordered but will be refined into individual Ready briefs (using [TEMPLATE.md](../TEMPLATE.md)) at the Phase-0 gate, because the spikes (CORE-003, CORE-004, LAB-005, DESK-002, WEB-002, SRV-002) may change them. That reason does not hold for the three Ready ones: the work that could change them is Done, and they need nothing from the Word reference machine, so they need not wait for the gate, which may still change them. All are in bayan-core; attach bayan-core and docs.
 
 Phase-1 goal: open common `.docx` files and lay them out like Word, render them identically everywhere, export PDF, and re-save losslessly. See [plan/04-roadmap.md](../../plan/04-roadmap.md#phase-1--faithful-viewer) for exit criteria.
 
-**Critical path:** CORE-101 → CORE-102/103/105 → CORE-108 → CORE-110/111/112 → CORE-113 → CORE-115/116 → CORE-121 → CORE-125.
+**Critical path:** CORE-131 → CORE-101 → CORE-102/103/105 → CORE-108 → CORE-110/111/112 → CORE-113 → CORE-115/116 → CORE-121 → CORE-125. CORE-132 follows CORE-101, and CORE-108 needs it.
 
 ## Model and import
 
 ### CORE-101 — Document model v1
-- **Size:** L · **Depends on:** CORE-004 · **Decisions:** ADR-0007, ADR-0008 · **Requirements:** FID-03, COL-01
-- **Objective:** production `bayan-crdt` and `bayan-model` covering every entity in the document model spec (stories, atoms, marks, paragraph properties, tables, objects, notes, comments, fields, ranges, global parts), normalization, change sets and derived views; promote the spec to v1.
-- **Exit evidence:** convergence and normalization property tests; complete API documentation; spec v1 merged in docs.
+This draft became three Ready briefs, which are carried out in this order:
+
+- **[CORE-131](CORE-131-safe-import-of-other-peoples-changes.md)** (M): every way in which other people's changes reach `bayan-crdt` gets the same guard, before the model builds on that crate's interface.
+- **[CORE-101](CORE-101-document-model-v1-stored-form.md)** (L): part 1 of the model, with every entity, the stored form and normalization. The DOCX import builds on it.
+- **[CORE-132](CORE-132-document-model-v1-changes-and-speed.md)** (L): part 2, with change sets, derived views, and fast updates and undo. The style cascade, pagination, the viewing interface and the accessibility tree build on it.
 
 ### CORE-102 — DOCX import: body content
 - **Size:** L · **Depends on:** CORE-101, CORE-005, CORE-006 · **Decisions:** ADR-0007, ADR-0018
@@ -41,7 +43,7 @@ Phase-1 goal: open common `.docx` files and lay them out like Word, render them 
 - **Exit evidence:** Tier B gate passing on the public corpus; Word re-open check via LAB-108.
 
 ### CORE-108 — Style cascade engine
-- **Size:** M · **Depends on:** CORE-103, CORE-104
+- **Size:** M · **Depends on:** CORE-103, CORE-104, CORE-132
 - **Scope:** effective run, paragraph, table, row and cell properties from defaults, table styles (with conditional formatting and table look), numbering, paragraph and character styles and direct formatting; toggle-property semantics; theme fonts and colors; caching and incremental invalidation.
 
 ### CORE-109 — Numbering engine
@@ -65,7 +67,7 @@ Phase-1 goal: open common `.docx` files and lay them out like Word, render them 
 ## Layout
 
 ### CORE-113 — Paragraph layout and pagination core
-- **Size:** L · **Depends on:** CORE-112, CORE-108
+- **Size:** L · **Depends on:** CORE-112, CORE-108, CORE-132
 - **Scope:** indents, spacing (including contextual and automatic spacing), line spacing, borders and shading with merging, drop caps and frames; keep-with-next, keep-lines-together, widow and orphan control; page and column flow; **incremental re-pagination** that stops when page boundaries realign; layout tree in BLU; `bayan-cli` layout JSON dump for the lab.
 
 ### CORE-114 — Headers, footers and page numbering
@@ -115,7 +117,7 @@ Phase-1 goal: open common `.docx` files and lay them out like Word, render them 
 - **Scope:** krilla-based export with subset fonts, links, outline from headings, metadata, basic structure tags; groundwork for PDF/A-2b; `bayan-cli` conversion command; veraPDF syntax validation in CI.
 
 ### CORE-125 — Engine API v1 for viewing
-- **Size:** L · **Depends on:** CORE-014, CORE-121 · **Decisions:** ADR-0012
+- **Size:** L · **Depends on:** CORE-014, CORE-121, CORE-132 · **Decisions:** ADR-0008, ADR-0012
 - **Scope:** completes protocol v1, which [CORE-013](../phase-0/CORE-013-protocol-v1-session-keys-and-vectors.md) introduces and [CORE-014](../phase-0/CORE-014-protocol-v1-text-input-clipboard-and-a11y.md) extends ([spec §14](../../specs/engine-protocol.md#14-protocol-v1-the-agreed-changes)), with additive changes only (§9): opening real documents with prompts (passwords later, external content consent), page information, tiles, read-only selection overlays, find, outline, copy as plain text and HTML (`text/html` in `clipboard.copy`, §14.5), accessibility tree, record and replay; published JSON Schema, TypeScript declarations and conformance vectors (§15); first tagged core release consumed by both shells.
 - **Protocol questions** that the shells' recovery work (FU-7 and FU-8) and the architecture reviews' findings [H5](../../plan/reviews/2026-10-27.md#h5-the-engine-protocol-leaves-behavior-to-the-shells-and-they-already-decide-differently) and [H8](../../plan/reviews/2026-11-20.md#h8-the-shells-keep-diverging-while-the-protocol-work-of-h5-waits) recorded. The planning session PLAN-PROTO answered all of them on 2026-11-21 in spec §14, and CORE-013, CORE-014 and the shells' work packages carry the answers out:
   - **Accessibility trees deeper than 64 levels:** answered. The limit is part of the protocol, and the engine keeps it by appending the text below level 64 to the node at level 64, line by line, so that no text is lost; shells treat a deeper tree as a protocol violation (§14.7).
@@ -123,6 +125,9 @@ Phase-1 goal: open common `.docx` files and lay them out like Word, render them 
   - **A length limit for the engine's version string:** answered. `engine_version` is at most 64 ASCII characters, which the engine guarantees (§14.1 item 6).
   - **A node limit for the web's accessibility mirror:** answered. One message holds at most 200,000 nodes; the engine leaves out the children of some nodes instead of cutting text off, and shells load them with `query.a11y` when they need them (§14.7).
   - **The differences that H8 found unrecorded:** answered. Ctrl+=, Ctrl+− and Ctrl+0 reach the engine only when the manifest binds them, and on the web never, where they stay the browser's page zoom (§14.3); both shells check `v` on every message (§14.1 item 1); and the update prompt is item 3 of §14.1.
+- **Before it links `bayan-crdt` into the engine,** which no earlier work package does:
+  - **The condition from the review of [bayan-core#65](https://github.com/BayanDocs/bayan-core/pull/65)** must be met, in the words of that pull request: "Before a work package links bayan-crdt into the engine, or anything that ships links Loro, one of two things must hold: Loro is at a release with the import hardening of 1.20 and 1.21, among them loro-dev/loro#1349. Or bayan-crdt bounds Loro's decoder allocations itself." CORE-131 builds no such bound.
+  - **The check of the engine module's imports** ([M1 of the review of 2026-10-27](../../plan/reviews/2026-10-27.md#m1-conditions-from-adr-amendments-and-the-core-004-report-are-missing-from-the-phase-1-drafts)) will fail on the imports of Loro's two calls that ADR-0012 accepts, its randomness and its clock ([amendment of 2026-10-08](../../adr/0012-engine-boundary.md#amendment-2026-10-08-loros-randomness-and-clock-a-temporary-exception)). This work package adds them to `WASM_IMPORTS` in bayan-core's `xtask/src/artifacts.rs`, each with its reason; any other import still fails the check.
 - **Still open, for this work package:** which side scrolls the view when keys move the caret out of it, for example PageDown while selecting (§14.9). Recommendation: a flag on `overlay.update` with which the engine asks the shell to bring the caret into view. And the clipboard's formats once `text/html` comes (§14.9): before it lists `text/html` for copying, whether `welcome` names the formats that the engine writes apart from those it reads, and how the desktop exchanges HTML on Windows and macOS, where Qt changes `text/html` on its way. Recommendation for the lists: one for the formats that the engine reads and one for those it writes ([bayan-web#27](https://github.com/BayanDocs/bayan-web/pull/27), follow-up 5).
 
 ### CORE-126 — Equation (OMML) rendering v1
@@ -134,7 +139,7 @@ Phase-1 goal: open common `.docx` files and lay them out like Word, render them 
 - **Scope:** bar, column, line, pie, area, scatter and combination charts from cached data; SmartArt from Word's stored drawing cache.
 
 ### CORE-128 — Accessibility tree v1
-- **Size:** M · **Depends on:** CORE-113, CORE-014 · **Decisions:** ADR-0020
+- **Size:** M · **Depends on:** CORE-113, CORE-014, CORE-132 · **Decisions:** ADR-0020
 - **Scope:** `bayan-a11y`: headings, paragraphs, lists, tables with headers, links, images with alternative text, comments and revisions, reading order, incremental updates; within the protocol's limits, with language, direction, line starts and the selection ([spec §14.7](../../specs/engine-protocol.md#147-accessibility-trees-limits-and-content)); and how the text of one node that is larger than a message is split (§14.9).
 
 ## Quality and security
