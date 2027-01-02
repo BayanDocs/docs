@@ -1,6 +1,6 @@
 # 05 — Work Breakdown
 
-The work is organized into **streams** (long-lived areas of responsibility), **epics** (a phase's worth of work in one stream) and **work packages** (WPs: self-contained briefs an agent can complete in one to several sessions). Phase 0 is broken down to Ready work packages. Phase 1 is broken down to draft work packages that the Phase-0 gate review will refine. Later phases are listed as epics.
+The work is organized into **streams** (long-lived areas of responsibility), **epics** (a phase's worth of work in one stream) and **work packages** (WPs: self-contained briefs an agent can complete in one to several sessions). Phase 0 is broken down to Ready work packages. Phase 1 is broken down to draft work packages that the Phase-0 gate review will refine, and the first four of them are Ready before it. Later phases are listed as epics.
 
 ## Streams
 
@@ -184,17 +184,19 @@ flowchart LR
 
 Drafts are in [workpackages/phase-1/](../workpackages/README.md#phase-1--faithful-viewer-drafts). They are scoped and ordered but will be refined into Ready briefs at the Phase-0 gate, because the spikes may change them.
 
-| Stream | Draft WPs | File |
+Four work packages are Ready before the gate: [CORE-131](../workpackages/phase-1/CORE-131-safe-import-of-other-peoples-changes.md), [CORE-101](../workpackages/phase-1/CORE-101-document-model-v1-stored-form.md), [CORE-132](../workpackages/phase-1/CORE-132-document-model-v1-changes-and-speed.md) and [SRV-106](../workpackages/phase-1/SRV-106-postgresql-tls-and-request-limits.md). Like engine protocol v1 above, they need not wait for it, because the reason for waiting does not hold for them: the work that could change them is Done, and they need nothing from the Word reference machine. The gate may still change them.
+
+| Stream | WPs | File |
 |---|---|---|
-| MODEL, FORMATS, TEXT, LAYOUT, OUTPUT | CORE-101 … CORE-130: model v1; DOCX import (body; styles, theme, settings, fonts; numbering; tables, sections, headers/footers, notes, comments; drawings); lossless export; style cascade; numbering engine; font system; text pipeline; line breaking, justification, tabs and bidi; paragraph layout and pagination; headers, footers and page numbers; tables; floats and wrapping; notes; columns and sections; fields; comment and revision display; display list and rasterizer; images and DrawingML; EMF/WMF/EMF+; PDF export; viewing API; equations; charts and SmartArt; accessibility tree; performance; active-content blocking | [core.md](../workpackages/phase-1/core.md) |
+| MODEL, FORMATS, TEXT, LAYOUT, OUTPUT | CORE-101 … CORE-132: model v1 in two parts (CORE-101, CORE-132), after a guard for other people's changes (CORE-131); DOCX import (body; styles, theme, settings, fonts; numbering; tables, sections, headers/footers, notes, comments; drawings); lossless export; style cascade; numbering engine; font system; text pipeline; line breaking, justification, tabs and bidi; paragraph layout and pagination; headers, footers and page numbers; tables; floats and wrapping; notes; columns and sections; fields; comment and revision display; display list and rasterizer; images and DrawingML; EMF/WMF/EMF+; PDF export; viewing API; equations; charts and SmartArt; accessibility tree; performance; active-content blocking | [core.md](../workpackages/phase-1/core.md) |
 | LAB | LAB-101 … LAB-109: corpus growth and private corpus; Word studies (paragraphs, tables, floats, pagination); fidelity gate; determinism gate; Word re-open verification; public dashboard | [lab.md](../workpackages/phase-1/lab.md) |
 | DESKTOP | DESK-101 … DESK-104: viewer application; printing path; accessibility bridge; packaging, signing and updates | [desktop.md](../workpackages/phase-1/desktop.md) |
 | WEB | WEB-101 … WEB-103: viewer application; accessibility mirror; PWA, offline and deployment | [web.md](../workpackages/phase-1/web.md) |
-| SERVER, CRYPTO | SRV-101 … SRV-105: identity; storage; MLS delivery and WebSocket relay; sync protocol v1 and reference client; operations | [server.md](../workpackages/phase-1/server.md) |
+| SERVER, CRYPTO | SRV-101 … SRV-106: TLS to PostgreSQL and request limits (SRV-106); identity; storage; MLS delivery and WebSocket relay; sync protocol v1 and reference client; operations | [server.md](../workpackages/phase-1/server.md) |
 | DOCS | DOCS-101 … DOCS-103: viewer guide and release notes; living architecture and API reference; Word Behavior Notes publication | [docs.md](../workpackages/phase-1/docs.md) |
 | RELEASE | X-101, X-102: release engineering across repositories; nightly cross-repo integration | [cross-cutting.md](../workpackages/phase-1/cross-cutting.md) |
 
-Critical path for Phase 1: CORE-101 → CORE-102/103/105 → CORE-108 → CORE-110/111/112 → CORE-113 → CORE-115/116 → CORE-121 → CORE-125 → DESK-101 / WEB-101, with LAB studies feeding CORE-111 through CORE-118 throughout.
+Critical path for Phase 1: CORE-131 → CORE-101 → CORE-102/103/105 → CORE-108 → CORE-110/111/112 → CORE-113 → CORE-115/116 → CORE-121 → CORE-125 → DESK-101 / WEB-101, with CORE-132 between CORE-101 and CORE-108, and with LAB studies feeding CORE-111 through CORE-118 throughout.
 
 ## Phases 2–6: epics
 
@@ -226,6 +228,11 @@ Each epic becomes a set of work packages at the gate review before its phase.
 ### Phase 3 — Together
 
 E3-ACCOUNTS (OIDC, passkeys, sessions) · E3-DEVICES-KEYS (identity keys, cross-signing, recovery kit, device approval and administrator client policy, COL-13) · E3-GROUPS-SHARING (MLS group per document, roles, E2EE link sharing, revocation) · E3-SYNC (client and server sync, encrypted snapshots, compaction) · E3-PRESENCE · E3-OFFLINE (queues, encrypted local cache, partition tests) · E3-HISTORY (named versions, restore, compare) · E3-COMMENTS-RT · E3-ADMIN (console, CLI, policies, quotas) · E3-DEPLOY (container, compose, docs, backups) · E3-AUDIT (external cryptography and server audit) · E3-SCALE (load tests, PERF-07).
+
+The first work package that imports other people's changes, in E3-SYNC, takes up what two architecture reviews left for it:
+
+- the second condition on which [ADR-0008](../adr/0008-crdt-engine-and-local-first.md#amendment-2026-10-08-loro-confirmed-on-three-conditions) keeps Loro: the engine's hosts isolate imports of untrusted updates with a time and memory budget, and restart an engine that aborts ([M1 of 2026-10-27](reviews/2026-10-27.md#m1-conditions-from-adr-amendments-and-the-core-004-report-are-missing-from-the-phase-1-drafts));
+- an entry condition: "`crdt_import` runs automatically again, or a replacement does" ([M14 of 2026-11-20](reviews/2026-11-20.md#m14-the-crdt-import-path-will-meet-other-peoples-bytes-without-automatic-fuzzing-or-full-guards)).
 
 ### Phase 4 — Press
 
