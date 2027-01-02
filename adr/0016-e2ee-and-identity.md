@@ -100,3 +100,49 @@ Decided by the owner on 2026-10-17 during SRV-003 ([BayanDocs/docs pull request 
 
 - [ADR-0029](0029-identity-devices-and-recovery.md) makes Decisions 6 and 7 concrete: three signing keys per account, device approval authenticated out of band, a generated recovery kit, a key backup and opt-in passkey unlock. It changes design detail 3 of the amendment of 2026-10-07 in two points: groups accept resyncs and recovery joins, which are MLS external commits, and the group context requires ADR-0029's credential type instead of basic credentials.
 - [ADR-0030](0030-commit-acceptance-and-group-repair.md) gives the details of requirement 6 of that amendment, two-phase acceptance, with three departures from the direction the owner chose on 2026-10-09: owners' commits take effect at once, a commit that nobody checks within 72 hours is dropped without quarantine, and quarantine covers the sender's account. It also adds leave requests, which the server accepts from every role, viewers included, as the one exception to design detail 3's refusal of viewers' messages, a version of the role policy and catch-up after a server restore, and confirms design detail 3's decision that the server is not told whether an update is an edit or a comment.
+
+## Amendment 2027-01-02: a device sends only its own changes
+
+**Status: Proposed** by the planning session of SENDER-BINDING on 2027-01-02. It answers the second part of finding [M2](../plan/reviews/2026-10-27.md#m2-the-crdt-adapter-does-not-guard-every-path-that-untrusted-bytes-take) of the architecture review of 2026-10-27, and has to be accepted before anyone builds on it.
+
+**Context.** MLS proves which device sent an update, and clients check its user's role (decision 5), but nothing checks whose changes the update holds. Each change names the editing *session* that made it (Loro's peer ID) and its number in that session. So a member who may edit (an *editor*) or only comment could send changes under another member's session. We tried it with the version of Loro that bayan-core pins: a forged change that takes another member's next number keeps the real change out of the other copies, which then differ for good.
+
+**Decision.**
+
+1. **A session belongs to one device.** Each opening of a document starts a new one, also in a second tab, after a crash or from a copied profile. Its identifier is the first 64 bits of a SHA-256 hash (from the MLS provider, whatever the group's suite) in the form of RFC 9420 §5.2, over a label of our own, the device's public key and a *seed* of 16 random bytes. IPv6's cryptographically generated addresses rest on the same idea (RFC 3972). A session ends with the device's key. Without a sign-in there is no key, so the identifier is random, and the changes reach others only in the first snapshot.
+2. **An update holds only changes of its sender's session** and carries the seed. Before importing it, every receiver computes the identifier from the seed and the key that MLS verified, and refuses an update with changes of any other session. In bayan-core, `bayan-mls` names the sender, `bayan-sync` checks, and `bayan-crdt` lets in only the session it is given.
+3. **All copies decide alike.** History is trimmed, and by default a newcomer's snapshot has none ([ADR-0008](0008-crdt-engine-and-local-first.md), decision 6; design detail 2 of 2026-10-07), so a copy that began with one cannot place a change that builds on the missing part, while an older copy can. Whether an update counts therefore follows only from the update, its sender and the server's numbered list of messages, never from what one copy holds:
+   - It counts as a whole or not at all. The first change with a number in its session stays, and a repeated one alters nothing.
+   - It may change only what exists in the version it builds on, and every copy refuses any other.
+   - Its sender's role is judged in the epoch it was sent in and at its place in the list, not when a copy reads it.
+   - It waits while something it builds on is missing or was refused. How long follows from the list, too.
+   - An editor's message moves the *trim point*, the version up to which copies may trim their history. After that message in the list, an update that builds on something older is refused. What counted before still counts.
+
+   Limits that refuse updates are such rules, too: they count, never measure, and are the same natively and in WebAssembly. A group uses one version of all these rules, as with the role policy ([ADR-0030](0030-commit-acceptance-and-group-repair.md), decision 8), and our own code applies them before Loro imports anything. A copy that joined too late to read an update, cannot tell whether it counts, cannot place it, runs out of memory or crashes has refused nothing: it loads a newer snapshot, and until then shows that changes are missing.
+4. **Other devices' changes travel in an editor's snapshot.** A device sends only its own, also when it sends them again. What cannot come in as it was made comes in as new edits of whoever brings it: the history in a file merged into a shared document (COL-12), and offline edits that are too old or were made under an earlier key.
+5. **Snapshots can be checked.** A snapshot is the word of the editor who made it. The review accepts that risk, but it reaches everyone who loads one or later starts from such a copy. So the message with a snapshot's key also names the last message that it holds, the document's version there, and a SHA-256 *digest* of the content, read in a way that is the same in every copy. Whoever loads the snapshot checks the digest, and the others can compare it with their own copies. That finds false snapshots, a server that shows members different orders, and defects in our own code. A difference never decides who is right: the app shows it, an owner decides, and nobody loses text without being told.
+6. **After a refusal,** nothing of the update stays in the document. If no honest app would have sent it, the members see which person and device did, without its content, and an owner can remove them. People whose own edits are refused are told, keep them, and can bring them in as new ones while their role allows it.
+
+**What this reveals.** Nothing new to the server: updates grow by 16 bytes, and the new messages look like updates. Whoever has the document sees which changes share a session, for as long as it exists. Only members who received the updates know whose session it was.
+
+**What remains.**
+
+- **False snapshots,** until somebody compares them.
+- **Hits.** Loro's identifiers have 64 bits. Finding a seed that hits one certain session takes about 2⁶⁴ tries, and any one of 10,000 about 2⁵¹, which graphics cards can do. The copies still stay alike, but the attacker can write on in that session, and its owner's next change is refused. So a session never proves who wrote something: the author is the sender that MLS verified. RFC 3972 §7.2 shows how to make the search dearer, if the external review asks for it.
+- **A server that shows members different orders** can make copies differ: around the trim point or a change of roles, or together with a member who sends two versions of one change. Comparing finds it.
+- **An editor who moves the trim point too far** keeps out edits that were made offline or are still on their way.
+
+**Who builds it.** [SRV-104](../workpackages/phase-1/server.md#srv-104--sync-protocol-specification-v1-and-reference-client) settles the messages, who may move the trim point and how far, and how the result depends on the server's order as little as possible. No package imports other people's changes before every rule of item 3 is checked.
+
+**Options considered.**
+
+- **Leave it as it is:** free, and an editor can spoil a document anyway. But everyone sees that, knows who did it and can repair it. Nobody notices that copies differ, because nothing compares them, and even a commenter could keep an editor's text out of the others.
+- **One session for each device, for good:** no seed. But a profile that exists twice or lost its last changes would use a number twice.
+- **The first device seen with a session owns it:** no hits, undo lasts through the first sharing, and it fits item 3. But every copy and snapshot would carry a table of sessions and devices for good. The hash needs no table, also after a false snapshot, a restore or a move, and before anything is shared.
+- **A signature on every change:** members could pass on each other's changes. But a snapshot has no history by default (T10), and each change would carry 64 bytes more and prove its author to everyone who gets the document. It can still come later.
+
+**Consequences.**
+
+- As long as the server shows everyone the same list, no update can make copies differ (COL-01).
+- Checking the session takes about 1% of the import of a keystroke natively and 2% in WebAssembly. What item 3's other rules cost is not measured yet. Comparing a document of 500 pages takes at most about 0.4 s natively and 0.6 s in WebAssembly. Each session with a change adds 30 to 70 bytes to the document for good.
+- Undo ends with a session, for example when somebody signs in only to share a document.

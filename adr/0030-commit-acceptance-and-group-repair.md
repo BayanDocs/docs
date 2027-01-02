@@ -139,3 +139,7 @@ Decided by the owner on 2026-10-26, answering open question 5 of SRV-003's [pull
 - a resync or recovery join by a revoked device of a user who is not an owner, refused by that user's own device with reason `credential`: the join dropped, only that device blocked in the group, and the user's remaining devices still able to commit, the device's removal included;
 - an owner's resync by a revoked device, refused by another of the owner's devices before the limit; an owner's resync taking effect after the limit when the owner's other devices do not answer; and an owner's recovery after losing every device taking effect at once;
 - after a restore, owners' devices uploading conflicting chains: neither accepted, the group stopped, its owners told, and the group repaired by a move to a new group.
+
+## Note 2027-01-02: who sends updates again after a restore
+
+**Status: Proposed**, together with [ADR-0016's amendment of the same day](0016-e2ee-and-identity.md#amendment-2027-01-02-a-device-sends-only-its-own-changes), which holds the decision and its reasons. Decision 9 has lost updates and snapshots sent again "from members' CRDT state". After a restore or a fork, each device then sends its own sessions' changes again. What nobody can send comes back in an editor's snapshot, and the copies go on from there.
